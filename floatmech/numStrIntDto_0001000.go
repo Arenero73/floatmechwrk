@@ -1,0 +1,1855 @@
+package floatmech
+
+import (
+	"sync"
+
+	ePref "github.com/MikeAustin71/errpref/v2"
+)
+
+// NumStrIntDto encapsulates the integer numerical value portion of
+// a number string, including the absolute value digit characters,
+// the numeric sign, and any thousands separator characters.
+type NumStrIntDto struct {
+	mu                           sync.Mutex
+	isValid                      bool
+	isPopulated                  bool // Opposite of isEmpty
+	numType                      *NumericValueType
+	numericSign                  *NumericSignType
+	numIntegerDigits             uint
+	intDigitsAbsValueRunes       []rune
+	thousandsSeparatorRunes      []rune
+	valueIsZero                  bool
+	valueIsPlusOne               bool
+	valueIsMinusOne              bool
+	hasLeadingMinusSign          bool
+	hasLeadingParenSign          bool
+	hasTrailingParenSign         bool
+	hasLeadingTrailingParenSigns bool
+	hasLeadingPlusSign           bool
+}
+
+// CloneNoError returns a newly created *NumStrIntDto object which is
+// an exact clone of the host NumStrIntDto object.  The method never
+// returns an error; any failure condition is handled silently by
+// returning an object placed into an empty and invalid state.
+//
+// The clone's member variables, including pointer members such as
+// 'numType' and 'numericSign', are deep-copied so the returned clone
+// never shares memory with the host object.  The host mutex is
+// acquired for the duration of the clone operation so concurrent
+// readers and writers of the host never observe a partially-copied
+// state.
+//
+// This method is safe to call on a nil pointer receiver.  In that
+// case, an empty and invalid NumStrIntDto object is returned.
+//
+// Input Parameters
+// ----------------
+//
+// # None
+//
+// Return Parameters
+// -----------------
+//
+// *NumStrIntDto
+// Returns a pointer to a newly allocated NumStrIntDto object
+// containing duplicate member variable values to those in the
+// host NumStrIntDto object.  If the pointer receiver is nil,
+// or if the host object fails validation or the deep copy
+// fails, an empty and invalid NumStrIntDto object is returned
+// in place of the clone.
+func (nsIntDto *NumStrIntDto) CloneNoError() *NumStrIntDto {
+
+	invalidNumStrIntDto := new(NumStrIntDto)
+
+	err := new(numStrIntDtoUtil060).setEmptyAndInvalid(invalidNumStrIntDto)
+
+	if err != nil {
+		return invalidNumStrIntDto
+	}
+
+	if nsIntDto == nil {
+		return invalidNumStrIntDto
+	}
+
+	nsIntDto.mu.Lock()
+
+	defer nsIntDto.mu.Unlock()
+
+	newNumStrIntDto, err := new(numStrIntDtoUtil040).newZeroNumStrIntDto()
+
+	if err != nil {
+		return invalidNumStrIntDto
+	}
+
+	isValid, err := new(numStrIntDtoUtil020).isValidNumStrIntDto(nsIntDto)
+
+	if err != nil || !isValid {
+		return invalidNumStrIntDto
+	}
+
+	err = new(numStrIntDtoUtil030).cloneInto(nsIntDto, newNumStrIntDto)
+
+	if err != nil {
+		return invalidNumStrIntDto
+	}
+
+	return newNumStrIntDto
+}
+
+// CloneOnError returns a newly created *NumStrIntDto object which
+// is an exact clone of the host NumStrIntDto object, together with
+// an error describing the outcome of the operation.
+//
+// The clone's member variables, including pointer members such as
+// 'numType' and 'numericSign', are deep-copied so the returned
+// clone never shares memory with the host object.  The host mutex is
+// acquired for the duration of the clone operation so concurrent
+// readers and writers of the host never observe a partially-copied
+// state.
+//
+// Unlike CloneNoError(), this method reports failures through the
+// returned error value.  An error is returned when the pointer
+// receiver is nil, when the host object fails validation, or when
+// the deep copy operation fails.
+//
+// Input Parameters
+// ----------------
+//
+// # None
+//
+// Return Parameters
+// -----------------
+//
+// *NumStrIntDto
+// On success, returns a pointer to a newly allocated
+// NumStrIntDto object containing duplicate member variable
+// values to those in the host NumStrIntDto object.  On error,
+// returns an empty and invalid NumStrIntDto object in place
+// of the clone.
+//
+// error
+// Returns 'nil' on success.  Returns a non-nil error if the
+// pointer receiver is nil, if the host object is invalid, or
+// if the deep copy operation fails.
+func (nsIntDto *NumStrIntDto) CloneOnError() (*NumStrIntDto, error) {
+
+	errGenericCfg := new(ePref.ErrorGenericFactory).NewErrorGenericConfig(
+		"numStrIntDto_0001000.go",
+		"NumStrIntDto",
+		"CloneOnError()")
+
+	invalidNumStrIntDto := new(NumStrIntDto)
+
+	err := new(numStrIntDtoUtil060).setEmptyAndInvalid(invalidNumStrIntDto)
+
+	if err != nil {
+		return &NumStrIntDto{}, errGenericCfg.GetErrorFromFunctionCall(
+			"numStrIntDtoUtil060",
+			"setEmptyAndInvalid(invalidNumStrIntDto)",
+			"",
+			"",
+			err)
+	}
+
+	if nsIntDto == nil {
+
+		return &NumStrIntDto{}, errGenericCfg.GetErrorInputParameterNilPointer(
+			"nsIntDto",
+			"",
+			"",
+			"",
+			"Pointer receiver 'nsIntDto' is nil",
+			"Invalid Pointer Receiver")
+	}
+
+	nsIntDto.mu.Lock()
+
+	defer nsIntDto.mu.Unlock()
+
+	newNumStrIntDto := new(NumStrIntDto).NewNumStrIntDto()
+
+	isValid, err := new(numStrIntDtoUtil020).isValidNumStrIntDto(nsIntDto)
+
+	if !isValid {
+
+		return newNumStrIntDto, errGenericCfg.GetErrorFromFunctionCall(
+			"numStrIntDtoUtil020",
+			"isValidNumStrIntDto(nsIntDto)",
+			"Host NumStrIntDto object is invalid",
+			"",
+			err)
+	}
+
+	err = new(numStrIntDtoUtil030).cloneInto(nsIntDto, newNumStrIntDto)
+
+	if err != nil {
+		return invalidNumStrIntDto, errGenericCfg.GetErrorFromFunctionCall(
+			"numStrIntDtoUtil030",
+			"cloneInto()",
+			"",
+			"",
+			err)
+	}
+
+	return newNumStrIntDto, nil
+}
+
+// CopyIn receives an incoming 'NumStrIntDto' object
+// (sourceNumStrIntDto) and copies that source object's structure
+// member variable values into the corresponding member variables of
+// the host, or receiving, 'NumStrIntDto' object (nsIntDto).
+//
+// The method acquires the host mutex for the duration of the copy and
+// also locks the source object's mutex while reading its member
+// values, so concurrent readers and writers of either object never
+// observe a partially-copied state.  The slice member
+// 'intDigitsAbsValueRunes' is deep-copied element-by-element;
+// pointers to pointer members such as 'numType' and 'numericSign'
+// are cloned via their respective CloneNoError() methods so that the host
+// never shares memory with the source.
+//
+// The method is safe to call on a zero-valued host.  If the source
+// object is invalid, an error is returned and the host is left in an
+// undefined state.  Upon successful return, the host has been
+// validated and reflects the source's member variable values.
+//
+// Input Parameters
+// ----------------
+//
+// sourceNumStrIntDto *NumStrIntDto
+// Member variable values from this NumStrIntDto object will be
+// copied into the corresponding member variables of the host,
+// or receiving, NumStrIntDto object.  This parameter must be
+// a non-nil pointer to a valid NumStrIntDto.
+//
+// Return Parameters
+// -----------------
+//
+// error
+// Returns 'nil' on success.  Returns a non-nil error if the
+// pointer receiver is nil, if the source is a nil pointer,
+// if the source object is invalid, or if the post-copy
+// validation of the host fails.
+func (nsIntDto *NumStrIntDto) CopyIn(sourceNumStrIntDto *NumStrIntDto) error {
+
+	errGenericCfg := new(ePref.ErrorGenericFactory).NewErrorGenericConfig(
+		"numStrIntDto_0001000.go",
+		"NumStrIntDto",
+		"CopyIn()")
+
+	if nsIntDto == nil {
+		return errGenericCfg.GetErrorInputParameterNilPointer(
+			"nsIntDto", "", "", "",
+			"Invalid method pointer receiver",
+			"Error: Pointer receiver is 'nil'")
+	}
+
+	nsIntDto.mu.Lock()
+
+	defer nsIntDto.mu.Unlock()
+
+	if sourceNumStrIntDto == nil {
+		return errGenericCfg.GetErrorInputParameterNilPointer(
+			"sourceNumStrIntDto", "", "", "",
+			"Invalid method input parameter",
+			"Error: Input parameter 'sourceNumStrIntDto' is a nil pointer")
+	}
+
+	sourceNumStrIntDto.mu.Lock()
+
+	defer sourceNumStrIntDto.mu.Unlock()
+
+	err := new(numStrIntDtoUtil030).cloneInto(sourceNumStrIntDto, nsIntDto)
+
+	if err != nil {
+		return errGenericCfg.GetErrorFromFunctionCall(
+			"numStrIntDtoUtil030",
+			"cloneInto()",
+			"",
+			"",
+			err)
+	}
+
+	return nil
+}
+
+// CopyOut copies the host (source) NumStrIntDto object's structure
+// member variable values into the corresponding member variables of
+// the outgoing 'destinationNumStrIntDto' object.
+//
+// The method locks the host mutex for the duration of the copy and
+// also locks the destination object's mutex while writing its member
+// values, so concurrent readers and writers of either object never
+// observe a partially-copied state.  The slice member
+// 'intDigitsAbsValueRunes' is deep-copied element-by-element;
+// pointer members such as 'numType' and 'numericSign' are cloned via
+// their respective CloneNoError() methods so that the destination never
+// shares memory with the host.
+//
+// The method validates the host before copying and returns an error
+// if the host is invalid.  On successful return, the destination
+// object reflects the host's member variable values.
+//
+// Input Parameters
+// ----------------
+//
+// destinationNumStrIntDto *NumStrIntDto
+// Member variable values from the host (source) NumStrIntDto
+// object will be copied into corresponding member variables
+// of this destinationNumStrIntDto object.  This parameter
+// must be a non-nil pointer.
+//
+// Return Parameters
+// -----------------
+//
+// error
+// Returns 'nil' on success.  Returns a non-nil error if the
+// pointer receiver is nil, if the destination is a nil pointer,
+// if the host object is invalid, or if the post-copy validation
+// of the destination fails.
+func (nsIntDto *NumStrIntDto) CopyOut(destinationNumStrIntDto *NumStrIntDto) error {
+
+	errGenericCfg := new(ePref.ErrorGenericFactory).NewErrorGenericConfig(
+		"numStrIntDto_0001000.go",
+		"NumStrIntDto",
+		"CopyOut()")
+
+	if nsIntDto == nil {
+		return errGenericCfg.GetErrorInputParameterNilPointer(
+			"nsIntDto", "", "", "",
+			"Invalid method pointer receiver",
+			"Error: Pointer receiver is 'nil'")
+	}
+
+	nsIntDto.mu.Lock()
+
+	defer nsIntDto.mu.Unlock()
+
+	if destinationNumStrIntDto == nil {
+		return errGenericCfg.GetErrorInputParameterNilPointer(
+			"destinationNumStrIntDto", "", "", "",
+			"Invalid method input parameter",
+			"Error: Input parameter 'destinationNumStrIntDto' is a nil pointer")
+	}
+
+	destinationNumStrIntDto.mu.Lock()
+
+	defer destinationNumStrIntDto.mu.Unlock()
+
+	err := new(numStrIntDtoUtil030).cloneInto(nsIntDto, destinationNumStrIntDto)
+
+	if err != nil {
+
+		return errGenericCfg.GetErrorFromFunctionCall(
+			"numStrIntDtoUtil030",
+			"cloneInto()",
+			"",
+			"",
+			err)
+	}
+
+	return nil
+}
+
+// GetHasLeadingMinusSign returns the value of the host object's
+// 'hasLeadingMinusSign' member variable, which indicates whether
+// the integer numeric string represented by this object carries
+// a leading minus ('-') sign character.
+//
+// The method acquires the host mutex for the duration of the call
+// so concurrent readers and writers of the host never observe a
+// partially-updated state.  Before returning the member value, the
+// method re-validates the host object; if validation fails, an
+// error is returned.
+//
+// Input Parameters
+// ----------------
+//
+// # None
+//
+// Return Parameters
+// -----------------
+//
+// bool
+// Returns 'true' if the integer numeric string has a leading
+// minus sign character; otherwise 'false'.
+//
+// error
+// Returns 'nil' on success.  Returns a non-nil error if the
+// pointer receiver is nil or if the host object is invalid.
+func (nsIntDto *NumStrIntDto) GetHasLeadingMinusSign() (bool, error) {
+
+	errGenericCfg := new(ePref.ErrorGenericFactory).NewErrorGenericConfig(
+		"numStrIntDto_0001000.go",
+		"NumStrIntDto",
+		"GetHasLeadingMinusSign()")
+
+	if nsIntDto == nil {
+		return false, errGenericCfg.GetErrorInputParameterNilPointer(
+			"nsIntDto", "", "", "",
+			"Invalid method pointer receiver",
+			"Error: Pointer receiver is 'nil'")
+	}
+
+	nsIntDto.mu.Lock()
+
+	defer nsIntDto.mu.Unlock()
+
+	var err error
+
+	nsIntDto.isValid, err = new(numStrIntDtoUtil020).isValidNumStrIntDto(nsIntDto)
+
+	if err != nil {
+		return false, errGenericCfg.GetErrorFromFunctionCall(
+			"numStrIntDtoUtil020",
+			"isValidNumStrIntDto()",
+			"", "",
+			err)
+	}
+
+	if !nsIntDto.isValid {
+		return false, errGenericCfg.GetErrorNativeToFunction(
+			"nsIntDto.isValid= false",
+			"", "", "",
+			"numStrIntDtoUtil020.isValidNumStrIntDto() returned 'false'",
+			"The current NumStrDto instance is invalid.")
+	}
+
+	return nsIntDto.hasLeadingMinusSign, nil
+}
+
+// GetHasLeadingPlusSign returns the value of the host object's
+// 'hasLeadingPlusSign' member variable, which indicates whether
+// the integer numeric string represented by this object carries
+// a leading plus ('+') sign character.
+//
+// The method acquires the host mutex for the duration of the call
+// so concurrent readers and writers of the host never observe a
+// partially-updated state.  Before returning the member value, the
+// method re-validates the host object; if validation fails, an
+// error is returned.
+//
+// Input Parameters
+// ----------------
+//
+// # None
+//
+// Return Parameters
+// -----------------
+//
+// bool
+// Returns 'true' if the integer numeric string has a leading
+// plus sign character; otherwise 'false'.
+//
+// error
+// Returns 'nil' on success.  Returns a non-nil error if the
+// pointer receiver is nil or if the host object is invalid.
+func (nsIntDto *NumStrIntDto) GetHasLeadingPlusSign() (bool, error) {
+
+	errGenericCfg := new(ePref.ErrorGenericFactory).NewErrorGenericConfig(
+		"numStrIntDto_0001000.go",
+		"NumStrIntDto",
+		"GetHasLeadingPlusSign()")
+
+	if nsIntDto == nil {
+		return false, errGenericCfg.GetErrorInputParameterNilPointer(
+			"nsIntDto", "", "", "",
+			"Invalid method pointer receiver",
+			"Error: Pointer receiver is 'nil'")
+	}
+
+	nsIntDto.mu.Lock()
+
+	defer nsIntDto.mu.Unlock()
+
+	var err error
+
+	nsIntDto.isValid, err = new(numStrIntDtoUtil020).isValidNumStrIntDto(nsIntDto)
+
+	if err != nil {
+		return false, errGenericCfg.GetErrorFromFunctionCall(
+			"numStrIntDtoUtil020",
+			"isValidNumStrIntDto()",
+			"", "",
+			err)
+	}
+
+	if !nsIntDto.isValid {
+		return false, errGenericCfg.GetErrorNativeToFunction(
+			"nsIntDto.isValid= false",
+			"", "", "",
+			"numStrIntDtoUtil020.isValidNumStrIntDto() returned 'false'",
+			"The current NumStrDto instance is invalid.")
+	}
+
+	return nsIntDto.hasLeadingPlusSign, nil
+}
+
+// GetHasLeadingParenSign returns the value of the host object's
+// 'hasLeadingParenSign' member variable, which indicates whether
+// the integer numeric string represented by this object carries
+// a leading parenthesis '(' sign character.
+//
+// The method acquires the host mutex for the duration of the call
+// so concurrent readers and writers of the host never observe a
+// partially-updated state.  Before returning the member value, the
+// method re-validates the host object; if validation fails, an
+// error is returned.
+//
+// Input Parameters
+// ----------------
+//
+// # None
+//
+// Return Parameters
+// -----------------
+//
+// bool
+// Returns 'true' if the integer numeric string has a leading
+// parenthesis sign character; otherwise 'false'.
+//
+// error
+// Returns 'nil' on success.  Returns a non-nil error if the
+// pointer receiver is nil or if the host object is invalid.
+func (nsIntDto *NumStrIntDto) GetHasLeadingParenSign() (bool, error) {
+
+	errGenericCfg := new(ePref.ErrorGenericFactory).NewErrorGenericConfig(
+		"numStrIntDto_0001000.go",
+		"NumStrIntDto",
+		"GetHasLeadingParenSign()")
+
+	if nsIntDto == nil {
+		return false, errGenericCfg.GetErrorInputParameterNilPointer(
+			"nsIntDto", "", "", "",
+			"Invalid method pointer receiver",
+			"Error: Pointer receiver is 'nil'")
+	}
+
+	nsIntDto.mu.Lock()
+
+	defer nsIntDto.mu.Unlock()
+
+	var err error
+
+	nsIntDto.isValid, err = new(numStrIntDtoUtil020).isValidNumStrIntDto(nsIntDto)
+
+	if err != nil {
+		return false, errGenericCfg.GetErrorFromFunctionCall(
+			"numStrIntDtoUtil020",
+			"isValidNumStrIntDto()",
+			"", "",
+			err)
+	}
+
+	if !nsIntDto.isValid {
+		return false, errGenericCfg.GetErrorNativeToFunction(
+			"nsIntDto.isValid= false",
+			"", "", "",
+			"numStrIntDtoUtil020.isValidNumStrIntDto() returned 'false'",
+			"The current NumStrDto instance is invalid.")
+	}
+
+	return nsIntDto.hasLeadingParenSign, nil
+}
+
+// GetHasLeadingTrailingParenSigns returns 'true' if the host
+// object's integer numeric string is enclosed by both a leading
+// parenthesis ('(') sign and a trailing parenthesis (')') sign;
+// otherwise it returns 'false'.
+//
+// The method acquires the host mutex for the duration of the call
+// so concurrent readers and writers of the host never observe a
+// partially-updated state.  Before evaluating the sign flags, the
+// method re-validates the host object; if validation fails, an
+// error is returned.
+//
+// Input Parameters
+// ----------------
+//
+// # None
+//
+// Return Parameters
+// -----------------
+//
+// bool
+// Returns 'true' if both the leading and trailing parenthesis
+// sign characters are present on the integer numeric
+// string; otherwise 'false'.
+//
+// error
+// Returns 'nil' on success.  Returns a non-nil error if the
+// pointer receiver is nil or if the host object is invalid.
+func (nsIntDto *NumStrIntDto) GetHasLeadingTrailingParenSigns() (bool, error) {
+
+	errGenericCfg := new(ePref.ErrorGenericFactory).NewErrorGenericConfig(
+		"numStrIntDto_0001000.go",
+		"NumStrIntDto",
+		"GetHasLeadingTrailingParenSigns()")
+
+	if nsIntDto == nil {
+		return false, errGenericCfg.GetErrorInputParameterNilPointer(
+			"nsIntDto", "", "", "",
+			"Invalid method pointer receiver",
+			"Error: Pointer receiver is 'nil'")
+	}
+
+	nsIntDto.mu.Lock()
+
+	defer nsIntDto.mu.Unlock()
+
+	var err error
+
+	nsIntDto.isValid, err = new(numStrIntDtoUtil020).isValidNumStrIntDto(nsIntDto)
+
+	if err != nil {
+		return false, errGenericCfg.GetErrorFromFunctionCall(
+			"numStrIntDtoUtil020",
+			"isValidNumStrIntDto()",
+			"", "",
+			err)
+	}
+
+	if !nsIntDto.isValid {
+		return false, errGenericCfg.GetErrorNativeToFunction(
+			"nsIntDto.isValid= false",
+			"", "", "",
+			"numStrIntDtoUtil020.isValidNumStrIntDto() returned 'false'",
+			"The current NumStrDto instance is invalid.")
+	}
+
+	if nsIntDto.hasLeadingParenSign && nsIntDto.hasTrailingParenSign {
+		return true, nil
+	}
+
+	return false, nil
+}
+
+// GetHasTrailingParenSign returns the value of the host object's
+// 'hasTrailingParenSign' member variable, which indicates whether
+// the integer numeric string represented by this object carries
+// a trailing parenthesis (')') sign character.
+//
+// The method acquires the host mutex for the duration of the call
+// so concurrent readers and writers of the host never observe a
+// partially-updated state.  Before returning the member value, the
+// method re-validates the host object; if validation fails, an
+// error is returned.
+//
+// Input Parameters
+// ----------------
+//
+// # None
+//
+// Return Parameters
+// -----------------
+//
+// bool
+// Returns 'true' if the integer numeric string has a trailing
+// parenthesis sign character; otherwise 'false'.
+//
+// error
+// Returns 'nil' on success.  Returns a non-nil error if the
+// pointer receiver is nil or if the host object is invalid.
+func (nsIntDto *NumStrIntDto) GetHasTrailingParenSign() (bool, error) {
+
+	errGenericCfg := new(ePref.ErrorGenericFactory).NewErrorGenericConfig(
+		"numStrIntDto_0001000.go",
+		"NumStrIntDto",
+		"GetHasTrailingParenSign()")
+
+	if nsIntDto == nil {
+		return false, errGenericCfg.GetErrorInputParameterNilPointer(
+			"nsIntDto", "", "", "",
+			"Invalid method pointer receiver",
+			"Error: Pointer receiver is 'nil'")
+	}
+
+	nsIntDto.mu.Lock()
+
+	defer nsIntDto.mu.Unlock()
+
+	var err error
+
+	nsIntDto.isValid, err = new(numStrIntDtoUtil020).isValidNumStrIntDto(nsIntDto)
+
+	if err != nil {
+		return false, errGenericCfg.GetErrorFromFunctionCall(
+			"numStrIntDtoUtil020",
+			"isValidNumStrIntDto()",
+			"", "",
+			err)
+	}
+
+	if !nsIntDto.isValid {
+		return false, errGenericCfg.GetErrorNativeToFunction(
+			"nsIntDto.isValid= false",
+			"", "", "",
+			"numStrIntDtoUtil020.isValidNumStrIntDto() returned 'false'",
+			"The current NumStrDto instance is invalid.")
+	}
+
+	return nsIntDto.hasTrailingParenSign, nil
+}
+
+// GetIntNumRunesAbsValue returns the absolute value of the host
+// object's integer digits as a slice of Go rune characters.  The
+// returned slice contains a deep copy of the character sequence
+// stored in the host's 'intDigitsAbsValueRunes' member variable.
+//
+// The method acquires the host mutex for the duration of the call
+// so concurrent readers and writers of the host never observe a
+// partially-updated state.  Before returning the member value, the
+// method re-validates the host object; if validation fails, an
+// error is returned.
+//
+// Input Parameters
+// ----------------
+//
+// # None
+//
+// Return Parameters
+// -----------------
+//
+// []rune
+// Returns a deep copy of the host's integer digit rune slice.
+// The returned slice is not aliased to the host's internal rune
+// slice, so mutating it does not affect the host object.
+//
+// error
+// Returns 'nil' on success.  Returns a non-nil error if the
+// pointer receiver is nil or if the host object is invalid.
+func (nsIntDto *NumStrIntDto) GetIntNumRunesAbsValue() ([]rune, error) {
+
+	errGenericCfg := new(ePref.ErrorGenericFactory).NewErrorGenericConfig(
+		"numStrIntDto_0001000.go",
+		"NumStrIntDto",
+		"GetIntNumRunesAbsValue()")
+
+	if nsIntDto == nil {
+		return make([]rune, 0), errGenericCfg.GetErrorInputParameterNilPointer(
+			"nsIntDto", "", "", "",
+			"Invalid method pointer receiver",
+			"Error: Pointer receiver is 'nil'")
+	}
+
+	nsIntDto.mu.Lock()
+
+	defer nsIntDto.mu.Unlock()
+
+	var err error
+
+	nsIntDto.isValid, err = new(numStrIntDtoUtil020).isValidNumStrIntDto(nsIntDto)
+
+	if err != nil {
+		return make([]rune, 0), errGenericCfg.GetErrorFromFunctionCall(
+			"numStrIntDtoUtil020",
+			"isValidNumStrIntDto()",
+			"", "",
+			err)
+	}
+
+	if !nsIntDto.isValid {
+		return make([]rune, 0), errGenericCfg.GetErrorNativeToFunction(
+			"nsIntDto.isValid= false",
+			"", "", "",
+			"numStrIntDtoUtil020.isValidNumStrIntDto() returned 'false'",
+			"The current NumStrDto instance is invalid.")
+	}
+
+	runes := make([]rune, len(nsIntDto.intDigitsAbsValueRunes))
+
+	for i, char := range nsIntDto.intDigitsAbsValueRunes {
+		runes[i] = char
+	}
+
+	return runes, nil
+}
+
+// GetIntNumStrAbsValueStr returns the absolute value of the host
+// object's integer digits as a Go string.  The returned string
+// contains the character sequence stored in the host's
+// 'intDigitsAbsValueRunes' slice, converted via string().
+//
+// The method acquires the host mutex for the duration of the call
+// so concurrent readers and writers of the host never observe a
+// partially-updated state.  Before returning the member value, the
+// method re-validates the host object; if validation fails, an
+// error is returned.
+//
+// Input Parameters
+// ----------------
+//
+// # None
+//
+// Return Parameters
+// -----------------
+//
+// string
+// Returns the absolute value of the integer digits as a
+// string.  The returned string is a copy and is not aliased
+// to the host's internal rune slice.
+//
+// error
+// Returns 'nil' on success.  Returns a non-nil error if the
+// pointer receiver is nil or if the host object is invalid.
+func (nsIntDto *NumStrIntDto) GetIntNumStrAbsValueStr() (string, error) {
+
+	errGenericCfg := new(ePref.ErrorGenericFactory).NewErrorGenericConfig(
+		"numStrIntDto_0001000.go",
+		"NumStrIntDto",
+		"GetIntNumStrAbsValue()")
+
+	if nsIntDto == nil {
+		return "", errGenericCfg.GetErrorInputParameterNilPointer(
+			"nsIntDto", "", "", "",
+			"Invalid method pointer receiver",
+			"Error: Pointer receiver is 'nil'")
+	}
+
+	nsIntDto.mu.Lock()
+
+	defer nsIntDto.mu.Unlock()
+
+	var err error
+
+	nsIntDto.isValid, err = new(numStrIntDtoUtil020).isValidNumStrIntDto(nsIntDto)
+
+	if err != nil {
+		return "", errGenericCfg.GetErrorFromFunctionCall(
+			"numStrIntDtoUtil020",
+			"isValidNumStrIntDto()",
+			"", "",
+			err)
+	}
+
+	if !nsIntDto.isValid {
+		return "", errGenericCfg.GetErrorNativeToFunction(
+			"nsIntDto.isValid= false",
+			"", "", "",
+			"numStrIntDtoUtil020.isValidNumStrIntDto() returned 'false'",
+			"The current NumStrDto instance is invalid.")
+	}
+
+	return string(nsIntDto.intDigitsAbsValueRunes), nil
+}
+
+// GetIsNegativeValue returns 'true' if the integer numeric string
+// represented by the host object carries a negative numeric sign;
+// otherwise it returns 'false'.
+//
+// The method acquires the host mutex for the duration of the call
+// so concurrent readers and writers of the host never observe a
+// partially-updated state.  Before evaluating the sign, the method
+// re-validates the host object; if validation fails, an error is
+// returned.
+//
+// Input Parameters
+// ----------------
+//
+// # None
+//
+// Return Parameters
+// -----------------
+//
+// bool
+// Returns 'true' if the integer numeric string has a negative
+// numeric sign; otherwise 'false'.
+//
+// error
+// Returns 'nil' on success.  Returns a non-nil error if the
+// pointer receiver is nil or if the host object is invalid.
+func (nsIntDto *NumStrIntDto) GetIsNegativeValue() (bool, error) {
+
+	errGenericCfg := new(ePref.ErrorGenericFactory).NewErrorGenericConfig(
+		"numStrIntDto_0001000.go",
+		"NumStrIntDto",
+		"GetIsNegativeValue()")
+
+	if nsIntDto == nil {
+		return false, errGenericCfg.GetErrorInputParameterNilPointer(
+			"nsIntDto", "", "", "",
+			"Invalid method pointer receiver",
+			"Error: Pointer receiver is 'nil'")
+	}
+
+	nsIntDto.mu.Lock()
+
+	defer nsIntDto.mu.Unlock()
+
+	var err error
+
+	nsIntDto.isValid, err = new(numStrIntDtoUtil020).isValidNumStrIntDto(nsIntDto)
+
+	if err != nil {
+		return false, errGenericCfg.GetErrorFromFunctionCall(
+			"numStrIntDtoUtil020",
+			"isValidNumStrIntDto()",
+			"", "",
+			err)
+	}
+
+	if !nsIntDto.isValid {
+		return false, errGenericCfg.GetErrorNativeToFunction(
+			"nsIntDto.isValid= false",
+			"", "", "",
+			"numStrIntDtoUtil020.isValidNumStrIntDto() returned 'false'",
+			"The current NumStrDto instance is invalid.")
+	}
+
+	if nsIntDto.numericSign.IsNegative() {
+		return true, nil
+	}
+
+	return false, nil
+}
+
+// GetIsPopulated returns the value of the host object's
+// 'isPopulated' member variable, which indicates whether the host
+// NumStrIntDto object is populated with valid values.
+//
+// The method acquires the host mutex for the duration of the call
+// so concurrent readers and writers of the host never observe a
+// partially-updated state.  Before returning the member value, the
+// method re-validates the host object; if validation fails, an
+// error is returned.
+//
+// Input Parameters
+// ----------------
+//
+// # None
+//
+// Return Parameters
+// -----------------
+//
+// bool
+// Returns 'true' if the host object is populated with valid
+// values; otherwise 'false'.
+//
+// error
+// Returns 'nil' on success.  Returns a non-nil error if the
+// pointer receiver is nil or if the host object is invalid.
+func (nsIntDto *NumStrIntDto) GetIsPopulated() (bool, error) {
+
+	errGenericCfg := new(ePref.ErrorGenericFactory).NewErrorGenericConfig(
+		"numStrIntDto_0001000.go",
+		"NumStrIntDto",
+		"GetIsPopulated()")
+
+	if nsIntDto == nil {
+		return false, errGenericCfg.GetErrorInputParameterNilPointer(
+			"nsIntDto", "", "", "",
+			"Invalid method pointer receiver",
+			"Error: Pointer receiver is 'nil'")
+	}
+
+	nsIntDto.mu.Lock()
+
+	defer nsIntDto.mu.Unlock()
+
+	var err error
+
+	nsIntDto.isValid, err = new(numStrIntDtoUtil020).isValidNumStrIntDto(nsIntDto)
+
+	if err != nil {
+		return false, errGenericCfg.GetErrorFromFunctionCall(
+			"numStrIntDtoUtil020",
+			"isValidNumStrIntDto()",
+			"", "",
+			err)
+	}
+
+	if !nsIntDto.isValid {
+		return false, errGenericCfg.GetErrorNativeToFunction(
+			"nsIntDto.isValid= false",
+			"", "", "",
+			"numStrIntDtoUtil020.isValidNumStrIntDto() returned 'false'",
+			"The current NumStrDto instance is invalid.")
+	}
+
+	return nsIntDto.isPopulated, nil
+}
+
+// GetIsPositiveValue returns 'true' if the integer numeric string
+// represented by the host object carries a positive numeric sign;
+// otherwise it returns 'false'.
+//
+// The method acquires the host mutex for the duration of the call
+// so concurrent readers and writers of the host never observe a
+// partially-updated state.  Before evaluating the sign, the method
+// re-validates the host object; if validation fails, an error is
+// returned.
+//
+// Input Parameters
+// ----------------
+//
+// # None
+//
+// Return Parameters
+// -----------------
+//
+// bool
+// Returns 'true' if the integer numeric string has a positive
+// numeric sign; otherwise 'false'.
+//
+// error
+// Returns 'nil' on success.  Returns a non-nil error if the
+// pointer receiver is nil or if the host object is invalid.
+func (nsIntDto *NumStrIntDto) GetIsPositiveValue() (bool, error) {
+
+	errGenericCfg := new(ePref.ErrorGenericFactory).NewErrorGenericConfig(
+		"numStrIntDto_0001000.go",
+		"NumStrIntDto",
+		"GetIsPositiveValue()")
+
+	if nsIntDto == nil {
+		return false, errGenericCfg.GetErrorInputParameterNilPointer(
+			"nsIntDto", "", "", "",
+			"Invalid method pointer receiver",
+			"Error: Pointer receiver is 'nil'")
+	}
+
+	nsIntDto.mu.Lock()
+
+	defer nsIntDto.mu.Unlock()
+
+	var err error
+
+	nsIntDto.isValid, err = new(numStrIntDtoUtil020).isValidNumStrIntDto(nsIntDto)
+
+	if err != nil {
+		return false, errGenericCfg.GetErrorFromFunctionCall(
+			"numStrIntDtoUtil020",
+			"isValidNumStrIntDto()",
+			"", "",
+			err)
+	}
+
+	if !nsIntDto.isValid {
+		return false, errGenericCfg.GetErrorNativeToFunction(
+			"nsIntDto.isValid= false",
+			"", "", "",
+			"numStrIntDtoUtil020.isValidNumStrIntDto() returned 'false'",
+			"The current NumStrDto instance is invalid.")
+	}
+
+	if nsIntDto.numericSign.IsPositive() {
+		return true, nil
+	}
+
+	return false, nil
+}
+
+// GetNumericSignType returns a pointer to the host object's
+// 'numericSign' member variable, which describes the sign of the
+// integer numeric string represented by this object.
+//
+// The method acquires the host mutex for the duration of the call
+// so concurrent readers and writers of the host never observe a
+// partially-updated state.  Before returning the member value, the
+// method re-validates the host object; if validation fails, an
+// error is returned and a newly created invalid
+// NumericSignType object is returned in place of the host's sign.
+//
+// Input Parameters
+// ----------------
+//
+// # None
+//
+// Return Parameters
+// -----------------
+//
+// *NumericSignType
+// Returns the host object's NumericSignType pointer on success.
+// On error, returns a newly created invalid NumericSignType.
+//
+// error
+// Returns 'nil' on success.  Returns a non-nil error if the
+// pointer receiver is nil or if the host object is invalid.
+func (nsIntDto *NumStrIntDto) GetNumericSignType() (*NumericSignType, error) {
+
+	errGenericCfg := new(ePref.ErrorGenericFactory).NewErrorGenericConfig(
+		"numStrIntDto_0001000.go",
+		"NumStrIntDto",
+		"GetNumericSignType()")
+
+	invalidNumSignType := new(NumericSignType)
+
+	invalidNumSignType.SetInvalid()
+
+	if nsIntDto == nil {
+		return invalidNumSignType, errGenericCfg.GetErrorInputParameterNilPointer(
+			"nsIntDto == nil", "", "", "",
+			"Invalid method pointer receiver",
+			"Error: Pointer receiver is 'nil'")
+	}
+
+	nsIntDto.mu.Lock()
+
+	defer nsIntDto.mu.Unlock()
+
+	var err error
+
+	nsIntDto.isValid, err = new(numStrIntDtoUtil020).isValidNumStrIntDto(nsIntDto)
+
+	if err != nil {
+		return invalidNumSignType, errGenericCfg.GetErrorFromFunctionCall(
+			"numStrIntDtoUtil020",
+			"isValidNumStrIntDto()",
+			"", "",
+			err)
+	}
+
+	if !nsIntDto.isValid {
+		return invalidNumSignType, errGenericCfg.GetErrorNativeToFunction(
+			"nsIntDto.isValid= false",
+			"", "", "",
+			"numStrIntDtoUtil020.isValidNumStrIntDto() returned 'false'",
+			"The current NumStrDto instance is invalid.")
+	}
+
+	return nsIntDto.numericSign, nil
+}
+
+// GetSignedNumStr returns the signed integer numeric string
+// represented by the host object as a Go string.  If the host's
+// numeric sign is negative, a leading minus ('-') character is
+// prepended to the absolute value digit string.
+//
+// The method acquires the host mutex for the duration of the call
+// so concurrent readers and writers of the host never observe a
+// partially-updated state.  Before returning the member value, the
+// method re-validates the host object; if validation fails, an
+// error is returned.
+//
+// Input Parameters
+// ----------------
+//
+// # None
+//
+// Return Parameters
+// -----------------
+//
+// string
+// Returns the signed integer numeric string.  The returned
+// string is a copy and is not aliased to the host's internal
+// rune slice.
+//
+// error
+// Returns 'nil' on success.  Returns a non-nil error if the
+// pointer receiver is nil or if the host object is invalid.
+func (nsIntDto *NumStrIntDto) GetSignedNumStr() (string, error) {
+
+	errGenericCfg := new(ePref.ErrorGenericFactory).NewErrorGenericConfig(
+		"numStrIntDto_0001000.go",
+		"NumStrIntDto",
+		"GetSignedNumStr()")
+
+	if nsIntDto == nil {
+		return "", errGenericCfg.GetErrorInputParameterNilPointer(
+			"nsIntDto", "", "", "",
+			"Invalid method pointer receiver",
+			"Error: Pointer receiver is 'nil'")
+	}
+
+	nsIntDto.mu.Lock()
+
+	defer nsIntDto.mu.Unlock()
+
+	var err error
+
+	nsIntDto.isValid, err = new(numStrIntDtoUtil020).isValidNumStrIntDto(nsIntDto)
+
+	if err != nil {
+		return "", errGenericCfg.GetErrorFromFunctionCall(
+			"numStrIntDtoUtil020",
+			"isValidNumStrIntDto()",
+			"", "",
+			err)
+	}
+
+	if !nsIntDto.isValid {
+		return "", errGenericCfg.GetErrorNativeToFunction(
+			"nsIntDto.isValid= false",
+			"", "", "",
+			"numStrIntDtoUtil020.isValidNumStrIntDto() returned 'false'",
+			"The current NumStrDto instance is invalid.")
+	}
+
+	signedNumStr := string(nsIntDto.intDigitsAbsValueRunes)
+
+	if nsIntDto.numericSign.IsNegative() {
+		signedNumStr = "-" + signedNumStr
+	}
+
+	return signedNumStr, nil
+}
+
+// GetThousandsSeparatorStr returns the thousands separator of the
+// host object as a Go string.  The returned string contains the
+// character sequence stored in the host's
+// 'thousandsSeparatorRunes' slice, converted via string().
+//
+// The method acquires the host mutex for the duration of the call
+// so concurrent readers and writers of the host never observe a
+// partially-updated state.  Before returning the member value, the
+// method re-validates the host object; if validation fails, an
+// error is returned.
+//
+// Input Parameters
+// ----------------
+//
+// # None
+//
+// Return Parameters
+// -----------------
+//
+// string
+// Returns the thousands separator as a string.  The returned
+// string is a copy and is not aliased to the host's internal
+// rune slice.
+//
+// error
+// Returns 'nil' on success.  Returns a non-nil error if the
+// pointer receiver is nil or if the host object is invalid.
+func (nsIntDto *NumStrIntDto) GetThousandsSeparatorStr() (string, error) {
+
+	errGenericCfg := new(ePref.ErrorGenericFactory).NewErrorGenericConfig(
+		"numStrIntDto_0001000.go",
+		"NumStrIntDto",
+		"GetThousandsSeparatorStr()")
+
+	if nsIntDto == nil {
+		return "", errGenericCfg.GetErrorInputParameterNilPointer(
+			"nsIntDto", "", "", "",
+			"Invalid method pointer receiver",
+			"Error: Pointer receiver is 'nil'")
+	}
+
+	nsIntDto.mu.Lock()
+
+	defer nsIntDto.mu.Unlock()
+
+	var err error
+
+	nsIntDto.isValid, err = new(numStrIntDtoUtil020).isValidNumStrIntDto(nsIntDto)
+
+	if err != nil {
+		return "", errGenericCfg.GetErrorFromFunctionCall(
+			"numStrIntDtoUtil020",
+			"isValidNumStrIntDto()",
+			"", "",
+			err)
+	}
+
+	if !nsIntDto.isValid {
+		return "", errGenericCfg.GetErrorNativeToFunction(
+			"nsIntDto.isValid= false",
+			"", "", "",
+			"numStrIntDtoUtil020.isValidNumStrIntDto() returned 'false'",
+			"The current NumStrDto instance is invalid.")
+	}
+
+	return string(nsIntDto.thousandsSeparatorRunes), nil
+}
+
+// GetThousandsSeparatorRunes returns the thousands separator of
+// the host object as a slice of Go rune characters.  The returned
+// slice contains a deep copy of the character sequence stored in
+// the host's 'thousandsSeparatorRunes' member variable.
+//
+// The method acquires the host mutex for the duration of the call
+// so concurrent readers and writers of the host never observe a
+// partially-updated state.  Before returning the member value, the
+// method re-validates the host object; if validation fails, an
+// error is returned.
+//
+// Input Parameters
+// ----------------
+//
+// # None
+//
+// Return Parameters
+// -----------------
+//
+// []rune
+// Returns a deep copy of the host's thousands separator rune
+// slice.  The returned slice is not aliased to the host's
+// internal rune slice, so mutating it does not affect the host
+// object.
+//
+// error
+// Returns 'nil' on success.  Returns a non-nil error if the
+// pointer receiver is nil or if the host object is invalid.
+func (nsIntDto *NumStrIntDto) GetThousandsSeparatorRunes() ([]rune, error) {
+
+	errGenericCfg := new(ePref.ErrorGenericFactory).NewErrorGenericConfig(
+		"numStrIntDto_0001000.go",
+		"NumStrIntDto",
+		"GetThousandsSeparatorRunes()")
+
+	if nsIntDto == nil {
+		return make([]rune, 0), errGenericCfg.GetErrorInputParameterNilPointer(
+			"nsIntDto", "", "", "",
+			"Invalid method pointer receiver",
+			"Error: Pointer receiver is 'nil'")
+	}
+
+	nsIntDto.mu.Lock()
+
+	defer nsIntDto.mu.Unlock()
+
+	var err error
+
+	nsIntDto.isValid, err = new(numStrIntDtoUtil020).isValidNumStrIntDto(nsIntDto)
+
+	if err != nil {
+		return make([]rune, 0), errGenericCfg.GetErrorFromFunctionCall(
+			"numStrIntDtoUtil020",
+			"isValidNumStrIntDto()",
+			"", "",
+			err)
+	}
+
+	if !nsIntDto.isValid {
+		return make([]rune, 0), errGenericCfg.GetErrorNativeToFunction(
+			"nsIntDto.isValid= false",
+			"", "", "",
+			"numStrIntDtoUtil020.isValidNumStrIntDto() returned 'false'",
+			"The current NumStrDto instance is invalid.")
+	}
+
+	runes := make([]rune, len(nsIntDto.thousandsSeparatorRunes))
+
+	for i, char := range nsIntDto.thousandsSeparatorRunes {
+		runes[i] = char
+	}
+
+	return runes, nil
+}
+
+// GetValueIsMinusOne returns the value of the host object's
+// 'valueIsMinusOne' member variable, which indicates whether the
+// integer numeric string represented by this object has an
+// absolute value of one and a negative numeric sign.
+//
+// The method acquires the host mutex for the duration of the call
+// so concurrent readers and writers of the host never observe a
+// partially-updated state.  Before returning the member value, the
+// method re-validates the host object; if validation fails, an
+// error is returned.
+//
+// Input Parameters
+// ----------------
+//
+// # None
+//
+// Return Parameters
+// -----------------
+//
+// bool
+// Returns 'true' if the integer numeric string's value is
+// minus one; otherwise 'false'.
+//
+// error
+// Returns 'nil' on success.  Returns a non-nil error if the
+// pointer receiver is nil or if the host object is invalid.
+func (nsIntDto *NumStrIntDto) GetValueIsMinusOne() (bool, error) {
+
+	errGenericCfg := new(ePref.ErrorGenericFactory).NewErrorGenericConfig(
+		"numStrIntDto_0001000.go",
+		"NumStrIntDto",
+		"GetValueIsMinusOne()")
+
+	if nsIntDto == nil {
+		return false, errGenericCfg.GetErrorInputParameterNilPointer(
+			"nsIntDto", "", "", "",
+			"Invalid method pointer receiver",
+			"Error: Pointer receiver is 'nil'")
+	}
+
+	nsIntDto.mu.Lock()
+
+	defer nsIntDto.mu.Unlock()
+
+	var err error
+
+	nsIntDto.isValid, err = new(numStrIntDtoUtil020).isValidNumStrIntDto(nsIntDto)
+
+	if err != nil {
+		return false, errGenericCfg.GetErrorFromFunctionCall(
+			"numStrIntDtoUtil020",
+			"isValidNumStrIntDto()",
+			"", "",
+			err)
+	}
+
+	if !nsIntDto.isValid {
+		return false, errGenericCfg.GetErrorNativeToFunction(
+			"nsIntDto.isValid= false",
+			"", "", "",
+			"numStrIntDtoUtil020.isValidNumStrIntDto() returned 'false'",
+			"The current NumStrDto instance is invalid.")
+	}
+
+	return nsIntDto.valueIsMinusOne, nil
+}
+
+// GetValueIsPlusOne returns the value of the host object's
+// 'valueIsPlusOne' member variable, which indicates whether the
+// integer numeric string represented by this object has an
+// absolute value of one and a non-negative numeric sign.
+//
+// The method acquires the host mutex for the duration of the call
+// so concurrent readers and writers of the host never observe a
+// partially-updated state.  Before returning the member value, the
+// method re-validates the host object; if validation fails, an
+// error is returned.
+//
+// Input Parameters
+// ----------------
+//
+// # None
+//
+// Return Parameters
+// -----------------
+//
+// bool
+// Returns 'true' if the integer numeric string's value is
+// plus one; otherwise 'false'.
+//
+// error
+// Returns 'nil' on success.  Returns a non-nil error if the
+// pointer receiver is nil or if the host object is invalid.
+func (nsIntDto *NumStrIntDto) GetValueIsPlusOne() (bool, error) {
+
+	errGenericCfg := new(ePref.ErrorGenericFactory).NewErrorGenericConfig(
+		"numStrIntDto_0001000.go",
+		"NumStrIntDto",
+		"GetValueIsPlusOne()")
+
+	if nsIntDto == nil {
+		return false, errGenericCfg.GetErrorInputParameterNilPointer(
+			"nsIntDto", "", "", "",
+			"Invalid method pointer receiver",
+			"Error: Pointer receiver is 'nil'")
+	}
+
+	nsIntDto.mu.Lock()
+
+	defer nsIntDto.mu.Unlock()
+
+	var err error
+
+	nsIntDto.isValid, err = new(numStrIntDtoUtil020).isValidNumStrIntDto(nsIntDto)
+
+	if err != nil {
+		return false, errGenericCfg.GetErrorFromFunctionCall(
+			"numStrIntDtoUtil020",
+			"isValidNumStrIntDto()",
+			"", "",
+			err)
+	}
+
+	if !nsIntDto.isValid {
+		return false, errGenericCfg.GetErrorNativeToFunction(
+			"nsIntDto.isValid= false",
+			"", "", "",
+			"numStrIntDtoUtil020.isValidNumStrIntDto() returned 'false'",
+			"The current NumStrDto instance is invalid.")
+	}
+
+	return nsIntDto.valueIsPlusOne, nil
+}
+
+// GetValueIsZero returns the value of the host object's
+// 'valueIsZero' member variable, which indicates whether the
+// integer numeric string represented by this object has a value
+// of zero.
+//
+// The method acquires the host mutex for the duration of the call
+// so concurrent readers and writers of the host never observe a
+// partially-updated state.  Before returning the member value, the
+// method re-validates the host object; if validation fails, an
+// error is returned.
+//
+// Input Parameters
+// ----------------
+//
+// # None
+//
+// Return Parameters
+// -----------------
+//
+// bool
+// Returns 'true' if the integer numeric string's value is zero;
+// otherwise 'false'.
+//
+// error
+// Returns 'nil' on success.  Returns a non-nil error if the
+// pointer receiver is nil or if the host object is invalid.
+func (nsIntDto *NumStrIntDto) GetValueIsZero() (bool, error) {
+
+	errGenericCfg := new(ePref.ErrorGenericFactory).NewErrorGenericConfig(
+		"numStrIntDto_0001000.go",
+		"NumStrIntDto",
+		"GetValueIsZero()")
+
+	if nsIntDto == nil {
+		return false, errGenericCfg.GetErrorInputParameterNilPointer(
+			"nsIntDto", "", "", "",
+			"Invalid method pointer receiver",
+			"Error: Pointer receiver is 'nil'")
+	}
+
+	nsIntDto.mu.Lock()
+
+	defer nsIntDto.mu.Unlock()
+
+	var err error
+
+	nsIntDto.isValid, err = new(numStrIntDtoUtil020).isValidNumStrIntDto(nsIntDto)
+
+	if err != nil {
+		return false, errGenericCfg.GetErrorFromFunctionCall(
+			"numStrIntDtoUtil020",
+			"isValidNumStrIntDto()",
+			"", "",
+			err)
+	}
+
+	if !nsIntDto.isValid {
+		return false, errGenericCfg.GetErrorNativeToFunction(
+			"nsIntDto.isValid= false",
+			"", "", "",
+			"numStrIntDtoUtil020.isValidNumStrIntDto() returned 'false'",
+			"The current NumStrDto instance is invalid.")
+	}
+
+	return nsIntDto.valueIsZero, nil
+}
+
+// IsValid re-validates the host object and reports whether the
+// host NumStrIntDto object is currently in a valid state.
+//
+// The method acquires the host mutex for the duration of the call
+// so concurrent readers and writers of the host never observe a
+// partially-updated state.  The host's 'isValid' member variable
+// is refreshed as a side effect of this call.
+//
+// Input Parameters
+// ----------------
+//
+// # None
+//
+// Return Parameters
+// -----------------
+//
+// bool
+// Returns 'true' if the host object passes validation; otherwise
+// 'false'.
+//
+// error
+// Returns 'nil' on success.  Returns a non-nil error if the
+// pointer receiver is nil or if the host object is invalid.
+func (nsIntDto *NumStrIntDto) IsValid() (bool, error) {
+
+	errGenericCfg := new(ePref.ErrorGenericFactory).NewErrorGenericConfig(
+		"numStrIntDto_0001000.go",
+		"NumStrIntDto",
+		"IsValid()")
+
+	if nsIntDto == nil {
+		return false, errGenericCfg.GetErrorInputParameterNilPointer(
+			"nsIntDto", "", "", "",
+			"Invalid method pointer receiver",
+			"Error: Pointer receiver is 'nil'")
+	}
+
+	nsIntDto.mu.Lock()
+
+	defer nsIntDto.mu.Unlock()
+
+	var err error
+
+	nsIntDto.isValid, err = new(numStrIntDtoUtil020).isValidNumStrIntDto(nsIntDto)
+
+	if err != nil {
+		return false, errGenericCfg.GetErrorFromFunctionCall(
+			"numStrIntDtoUtil020",
+			"isValidNumStrIntDto()",
+			"", "",
+			err)
+	}
+
+	return nsIntDto.isValid, nil
+}
+
+// NewNumStrIntDto creates and returns a pointer to a newly
+// allocated NumStrIntDto object whose member variables have been
+// initialized to a valid state with a numeric value of zero.
+//
+// This method does not read or modify the receiver and is therefore
+// safe to call on a nil pointer receiver.  The returned object is
+// owned exclusively by the caller.
+//
+// Input Parameters
+// ----------------
+//
+// # None
+//
+// Return Parameters
+// -----------------
+//
+// *NumStrIntDto
+// Returns a pointer to a newly allocated NumStrIntDto object in
+// a valid state with a numeric value of zero.
+func (nsIntDto *NumStrIntDto) NewNumStrIntDto() *NumStrIntDto {
+
+	newNumStrIntDto, err := new(numStrIntDtoUtil040).newZeroNumStrIntDto()
+
+	if err != nil {
+		invalidNumStrIntDto := new(NumStrIntDto)
+
+		err := new(numStrIntDtoUtil060).setEmptyAndInvalid(invalidNumStrIntDto)
+
+		if err != nil {
+			return invalidNumStrIntDto
+		}
+
+		return invalidNumStrIntDto
+	}
+
+	return newNumStrIntDto
+}
+
+// SetInvalid places the host object into an invalid state by
+// resetting its internal member variables, marking the object as
+// invalid.
+//
+// The method acquires the host mutex for the duration of the
+// operation so concurrent readers and writers of the host never
+// observe a partially-updated state.
+//
+// Input Parameters
+// ----------------
+//
+// # None
+//
+// Return Parameters
+// -----------------
+//
+// error
+// Returns 'nil' on success.  Returns a non-nil error if the
+// pointer receiver is nil or if the underlying invalidation
+// operation fails.
+func (nsIntDto *NumStrIntDto) SetInvalid() error {
+
+	errGenericCfg := new(ePref.ErrorGenericFactory).NewErrorGenericConfig(
+		"numStrIntDto_0001000.go",
+		"NumStrIntDto",
+		"SetInvalid()")
+
+	if nsIntDto == nil {
+		return errGenericCfg.GetErrorInputParameterNilPointer(
+			"nsIntDto", "", "", "",
+			"Invalid method pointer receiver",
+			"Error: Pointer receiver is 'nil'")
+	}
+
+	nsIntDto.mu.Lock()
+
+	defer nsIntDto.mu.Unlock()
+
+	err := new(numStrIntDtoUtil060).setEmptyAndInvalid(nsIntDto)
+
+	if err != nil {
+		return errGenericCfg.GetErrorFromFunctionCall(
+			"numStrIntDtoUtil060",
+			"setEmptyAndInvalid()",
+			"", "",
+			err)
+	}
+
+	return nil
+}
+
+// SetPureIntDigits resets the host object to an invalid state and
+// then parses the provided pure integer digit string, populating
+// the host's 'intDigitsAbsValueRunes' slice with the decimal digit
+// characters found and setting the corresponding sign flag member
+// variables.
+//
+// Leading '+' or '-' signs and a leading '(' sign are recorded in
+// the corresponding sign flag member variables; a trailing ')'
+// sign is recorded when it precedes any non-zero digit.  If no
+// digit characters are found, a single '0' digit is stored so the
+// host always holds at least one integer digit.
+//
+// The method acquires the host mutex for the duration of the
+// operation, re-validates the host after parsing, and leaves the
+// host in an invalid state if parsing or validation fails.
+//
+// Note
+// ----
+// By convention '-0' will be automatically reset to '0' with number
+// sign set to 'positive'.
+//
+// Input Parameters
+// ----------------
+//
+// pureIntDigitsStr string
+// The integer digit character sequence to parse into the host
+// object.  This parameter must be a non-empty string.
+//
+// Return Parameters
+// -----------------
+//
+// error
+// Returns 'nil' on success.  Returns a non-nil error if the
+// pointer receiver is nil, if the input string is empty, or if
+// post-parse validation of the host fails.
+func (nsIntDto *NumStrIntDto) SetPureIntDigits(pureIntDigitsStr string) error {
+
+	errGenericCfg := new(ePref.ErrorGenericFactory).NewErrorGenericConfig(
+		"numStrIntDto_0001000.go",
+		"NumStrIntDto",
+		"SetPureIntDigits()")
+
+	if nsIntDto == nil {
+		return errGenericCfg.GetErrorInputParameterNilPointer(
+			"nsIntDto", "", "", "",
+			"Invalid method pointer receiver",
+			"Error: Pointer receiver is 'nil'")
+	}
+
+	nsIntDto.mu.Lock()
+
+	defer nsIntDto.mu.Unlock()
+
+	err := new(numStrIntDtoUtil050).setPureIntDigits(nsIntDto, pureIntDigitsStr)
+
+	if err != nil {
+		return errGenericCfg.GetErrorFromFunctionCall(
+			"numStrIntDtoUtil050",
+			"setPureIntDigits()",
+			"", "",
+			err)
+	}
+
+	return nil
+}
+
+// SetThousandsSeparatorStr sets the host object's thousands
+// separator from the provided string.  The string is converted to
+// a rune slice and stored in the host's
+// 'thousandsSeparatorRunes' member variable.
+//
+// The method acquires the host mutex for the duration of the
+// operation so concurrent readers and writers of the host never
+// observe a partially-updated state.
+//
+// Input Parameters
+// ----------------
+//
+// thousandsSeparatorStr string
+// The thousands separator character sequence to store on the host
+// object.  This parameter must be a non-empty string.
+//
+// Return Parameters
+// -----------------
+//
+// error
+// Returns 'nil' on success.  Returns a non-nil error if the
+// pointer receiver is nil or if the input string is empty.
+func (nsIntDto *NumStrIntDto) SetThousandsSeparatorStr(thousandsSeparatorStr string) error {
+
+	errGenericCfg := new(ePref.ErrorGenericFactory).NewErrorGenericConfig(
+		"numStrIntDto_0001000.go",
+		"NumStrIntDto",
+		"SetThousandsSeparatorStr()")
+
+	if nsIntDto == nil {
+		return errGenericCfg.GetErrorInputParameterNilPointer(
+			"nsIntDto", "", "", "",
+			"Invalid method pointer receiver",
+			"Error: Pointer receiver is 'nil'")
+	}
+
+	nsIntDto.mu.Lock()
+
+	defer nsIntDto.mu.Unlock()
+
+	if len(thousandsSeparatorStr) == 0 {
+		return errGenericCfg.GetErrorInputParameterOutOfRange(
+			"thousandsSeparatorStr", "", "", "",
+			"Invalid method input parameter",
+			"Error: Input parameter 'thousandsSeparatorStr' is an empty string")
+	}
+
+	err := new(numStrIntDtoUtil040).
+		setThousandsSeparatorRunes(nsIntDto, []rune(thousandsSeparatorStr))
+
+	if err != nil {
+		return errGenericCfg.GetErrorFromFunctionCall(
+			"numStrIntDtoUtil040",
+			"setThousandsSeparatorRunes()",
+			"", "",
+			err)
+	}
+
+	return nil
+}
+
+// SetThousandsSeparatorRunes sets the host object's thousands
+// separator from the provided rune slice.  The rune slice is
+// stored in the host's 'thousandsSeparatorRunes' member variable.
+//
+// The method acquires the host mutex for the duration of the
+// operation so concurrent readers and writers of the host never
+// observe a partially-updated state.
+//
+// Input Parameters
+// ----------------
+//
+// thousandsSeparatorRunes []rune
+// The thousands separator rune characters to store on the host
+// object.  This parameter must be a non-empty rune slice.
+//
+// Return Parameters
+// -----------------
+//
+// error
+// Returns 'nil' on success.  Returns a non-nil error if the
+// pointer receiver is nil or if the input rune slice is empty.
+func (nsIntDto *NumStrIntDto) SetThousandsSeparatorRunes(thousandsSeparatorRunes []rune) error {
+
+	errGenericCfg := new(ePref.ErrorGenericFactory).NewErrorGenericConfig(
+		"numStrIntDto_0001000.go",
+		"NumStrIntDto",
+		"SetThousandsSeparatorRunes()")
+
+	if nsIntDto == nil {
+		return errGenericCfg.GetErrorInputParameterNilPointer(
+			"nsIntDto", "", "", "",
+			"Invalid method pointer receiver",
+			"Error: Pointer receiver is 'nil'")
+	}
+
+	nsIntDto.mu.Lock()
+
+	defer nsIntDto.mu.Unlock()
+
+	err := new(numStrIntDtoUtil040).
+		setThousandsSeparatorRunes(nsIntDto, thousandsSeparatorRunes)
+
+	if err != nil {
+		return errGenericCfg.GetErrorFromFunctionCall(
+			"numStrIntDtoUtil040",
+			"setThousandsSeparatorRunes()",
+			"", "",
+			err)
+	}
+
+	return nil
+}
