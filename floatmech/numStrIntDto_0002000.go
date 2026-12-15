@@ -62,43 +62,55 @@ func (nsiUtil20 *numStrIntDtoUtil020) isValidNumStrIntDto(nsiDto *NumStrIntDto) 
 			"Error: Input parameter 'nsiDto' is a nil pointer")
 	}
 
+	if nsiDto.isValid == false {
+
+		return false, errGenericCfg.GetErrorNativeToFunction(
+			"nsiDto.isValid == false",
+			"", "", "",
+			"isValid flag signals invalid NumStrIntDto object",
+			"Error: NumStrIntDto object nsiDto is invalid.\n"+
+				"Re-initialize this NumStrIntDto object.")
+
+	}
+
 	if nsiDto.thousandsSeparatorRunes == nil {
 		nsiDto.thousandsSeparatorRunes = make([]rune, 1)
 		nsiDto.thousandsSeparatorRunes[0] = ','
 	}
 
-	var isiDtoIsInvalid bool
+	var isIntDtoInvalid bool
 	var invalidErrMsg string
 
 	if nsiDto.intDigitsAbsValueRunes == nil || len(nsiDto.intDigitsAbsValueRunes) == 0 {
 
 		invalidErrMsg = "intDigitsAbsValueRunes is uninitialized"
 
-		isiDtoIsInvalid = true
+		isIntDtoInvalid = true
 
 	} else if nsiDto.isPopulated == false {
 
-		invalidErrMsg = "nsiDto.isPopulated = false"
+		invalidErrMsg = "nsiDto.isPopulated flag is set to 'false'"
 
-		isiDtoIsInvalid = true
+		isIntDtoInvalid = true
 
 	} else if nsiDto.numType == nil || nsiDto.numType.IsNotValid() {
 
 		invalidErrMsg = "nsiDto.numType is invalid"
 
-		isiDtoIsInvalid = true
+		isIntDtoInvalid = true
 
 	} else if nsiDto.numericSign == nil || !nsiDto.numericSign.IsValid() {
 
 		invalidErrMsg = "nsiDto.numericSign is invalid"
 
-		isiDtoIsInvalid = true
+		isIntDtoInvalid = true
 
 	} else {
-		isiDtoIsInvalid = false
+
+		isIntDtoInvalid = false
 	}
 
-	if isiDtoIsInvalid {
+	if isIntDtoInvalid {
 
 		var err1 error
 
@@ -109,7 +121,7 @@ func (nsiUtil20 *numStrIntDtoUtil020) isValidNumStrIntDto(nsiDto *NumStrIntDto) 
 			"", "", "",
 			invalidErrMsg,
 			"Error: NumStrIntDto object is judged 'invalid'.\n"+
-				"nsiDto has been set to Empty and Invalid"), err1)
+				"nsiDto (NumStrIntDto object) has been set to Empty and Invalid"), err1)
 	}
 
 	lenIntDigits := len(nsiDto.intDigitsAbsValueRunes)
@@ -156,6 +168,7 @@ func (nsiUtil20 *numStrIntDtoUtil020) isValidNumStrIntDto(nsiDto *NumStrIntDto) 
 	}
 
 	nsiDto.isValid = true
+	nsiDto.numIntegerDigits = uint(len(nsiDto.intDigitsAbsValueRunes))
 
 	return true, nil
 }

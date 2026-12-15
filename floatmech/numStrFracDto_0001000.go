@@ -25,115 +25,77 @@ type NumStrFracDto struct {
 	hasLeadingPlusSign      bool
 }
 
-// Clone returns a newly created *NumStrFracDto object which is
-// an exact clone of the host NumStrFracDto object.
-//
-// The clone's slice member variable 'fracDigitsAbsValueRunes' is
-// a deep copy of the host's rune slice, created under the host's
-// mutex so concurrent readers and writers of the host never
-// observe a partially-copied value.  The returned clone is a
-// brand-new object owned exclusively by the caller.
-//
-// The method is 'nil' receiver tolerant: calling Clone() on a nil
-// pointer receiver returns a newly initialized but zero-valued
-// NumStrFracDto object instead of panicking.
-//
-// Input Parameters
-// ----------------
-//
-// # None
-//
-// Return Parameters
-// -----------------
-//
-// *NumStrFracDto
-// Pointer to a newly created NumStrFracDto object containing
-// duplicate member variable values to those in the host
-// NumStrFracDto object.
-func (nsFracDto *NumStrFracDto) Clone() *NumStrFracDto {
+func (nsFracDto *NumStrFracDto) CloneNoError() *NumStrFracDto {
 
-	newNumStrFracDto := new(NumStrFracDto).NewNumStrFracDto()
+	invalidNumStrFracDto := &NumStrFracDto{}
+
+	err := new(numStrFracDtoUtil030).setInvalid(invalidNumStrFracDto)
+
+	if err != nil {
+		invalidNumStrFracDto.isValid = false
+		return invalidNumStrFracDto
+	}
 
 	if nsFracDto == nil {
-		return newNumStrFracDto
+		return invalidNumStrFracDto
 	}
 
 	nsFracDto.mu.Lock()
 
 	defer nsFracDto.mu.Unlock()
 
-	isValid, _ := new(numStrFracDtoUtil020).isValidNumStrFracDto(nsFracDto)
+	newNumStrFracDto := new(NumStrFracDto).NewNumStrFracDto()
 
-	nsFracDto.isValid = isValid
+	nsFracDto.isValid, err = new(numStrFracDtoUtil020).isValidNumStrFracDto(nsFracDto)
 
-	if !nsFracDto.isValid {
-		return newNumStrFracDto
+	if !nsFracDto.isValid || err != nil {
+
+		return invalidNumStrFracDto
 	}
 
-	newNumStrFracDto.isValid = nsFracDto.isValid
-	newNumStrFracDto.numType = nsFracDto.numType.Clone()
-	newNumStrFracDto.numericSign = nsFracDto.numericSign.Clone()
+	err = new(numStrFracDtoUtil060).cloneInto(nsFracDto, newNumStrFracDto)
 
-	if nsFracDto.fracDigitsAbsValueRunes == nil {
-		newNumStrFracDto.fracDigitsAbsValueRunes = make([]rune, 0)
+	if err != nil {
+		return invalidNumStrFracDto
 	}
-
-	lenFracDigits := len(nsFracDto.fracDigitsAbsValueRunes)
-
-	newNumStrFracDto.numFractionalDigits = uint(lenFracDigits)
-
-	newNumStrFracDto.fracDigitsAbsValueRunes = make([]rune, lenFracDigits)
-
-	for i, char := range nsFracDto.fracDigitsAbsValueRunes {
-		newNumStrFracDto.fracDigitsAbsValueRunes[i] = char
-	}
-
-	newNumStrFracDto.valueIsZero = nsFracDto.valueIsZero
-	newNumStrFracDto.valueIsPlusOne = nsFracDto.valueIsPlusOne
-	newNumStrFracDto.valueIsMinusOne = nsFracDto.valueIsMinusOne
-	newNumStrFracDto.hasLeadingMinusSign = nsFracDto.hasLeadingMinusSign
-	newNumStrFracDto.hasLeadingParenSign = nsFracDto.hasLeadingParenSign
-	newNumStrFracDto.hasTrailingParenSign = nsFracDto.hasTrailingParenSign
-	newNumStrFracDto.hasLeadingPlusSign = nsFracDto.hasLeadingPlusSign
 
 	return newNumStrFracDto
 }
 
-// CopyIn receives an incoming 'NumStrFracDto' object (sourceNumFracDto)
-// and copies that source object's structure member variable values into
-// the corresponding member variables of the host, or receiving,
-// 'NumStrFracDto' object (nsFracDto).
-//
-// The method acquires the host mutex for the duration of the copy and
-// also locks the source object's mutex while reading its member values,
-// so concurrent readers and writers of either object never observe a
-// partially-copied state.  The slice member 'fracDigitsAbsValueRunes'
-// is deep-copied element-by-element; pointers to pointer members such
-// as 'numType' and 'numericSign' are cloned via their respective Clone()
-// methods so that the host never shares memory with the source.
-//
-// The method is safe to call on a zero-valued host.  If the source
-// object is invalid, an error is returned and the host is left in an
-// undefined state.  Upon successful return, the host has been validated
-// and reflects the source's member variable values.
-//
-// Input Parameters
-// ----------------
-//
-// sourceNumFracDto *NumStrFracDto
-// Member variable values from this NumStrFracDto object will be
-// copied into the corresponding member variables of the host,
-// or receiving, NumStrFracDto object.  This parameter must be
-// a non-nil pointer to a valid NumStrFracDto.
-//
-// Return Parameters
-// -----------------
-//
-// error
-// Returns 'nil' on success.  Returns a non-nil error if the
-// pointer receiver is nil, if the source is a nil pointer,
-// if the source object is invalid, or if the post-copy
-// validation of the host fails.
+func (nsFracDto *NumStrFracDto) CloneOnError() (*NumStrFracDto, error) {
+
+	errGenericCfg := new(ePref.ErrorGenericFactory).NewErrorGenericConfig(
+		"numStrFracDto_0001000.go",
+		"NumStrFracDto",
+		"CloneOnError()")
+
+	if nsFracDto == nil {
+		return &NumStrFracDto{}, errGenericCfg.GetErrorInputParameterNilPointer(
+			"nsFracDto", "", "", "",
+			"Invalid method pointer receiver",
+			"Error: 'nsFracDto' pointer receiver is 'nil'")
+	}
+
+	nsFracDto.mu.Lock()
+
+	defer nsFracDto.mu.Unlock()
+
+	newNumStrFracDto := new(NumStrFracDto).NewNumStrFracDto()
+
+	err := new(numStrFracDtoUtil060).cloneInto(nsFracDto, newNumStrFracDto)
+
+	if err != nil {
+		return &NumStrFracDto{}, errGenericCfg.GetErrorFromFunctionCall(
+			"numStrFracDtoUtil060",
+			"cloneInto()",
+			"cloneInto(nsFracDto, newNumStrFracDto)",
+			"",
+			err)
+	}
+
+	return newNumStrFracDto, nil
+}
+
 func (nsFracDto *NumStrFracDto) CopyIn(sourceNumFracDto *NumStrFracDto) error {
 
 	errGenericCfg := new(ePref.ErrorGenericFactory).NewErrorGenericConfig(
@@ -145,7 +107,7 @@ func (nsFracDto *NumStrFracDto) CopyIn(sourceNumFracDto *NumStrFracDto) error {
 		return errGenericCfg.GetErrorInputParameterNilPointer(
 			"nsFracDto", "", "", "",
 			"Invalid method pointer receiver",
-			"Error: Pointer receiver is 'nil'")
+			"Error: 'nsFracDto' pointer receiver is 'nil'")
 	}
 
 	nsFracDto.mu.Lock()
@@ -159,101 +121,25 @@ func (nsFracDto *NumStrFracDto) CopyIn(sourceNumFracDto *NumStrFracDto) error {
 			"Error: Input parameter 'sourceNumFracDto' is a nil pointer")
 	}
 
-	var err error
-
 	// Check Source is Valid
 	sourceNumFracDto.mu.Lock()
 
 	defer sourceNumFracDto.mu.Unlock()
 
-	_, err = new(numStrFracDtoUtil020).isValidNumStrFracDto(sourceNumFracDto)
+	err := new(numStrFracDtoUtil060).cloneInto(sourceNumFracDto, nsFracDto)
 
 	if err != nil {
 		return errGenericCfg.GetErrorFromFunctionCall(
-			"numStrFracDtoUtil020",
-			"isValidNumStrFracDto()",
-			"", "",
-			err)
-	}
-
-	err = new(numStrFracDtoUtil030).setInvalid(nsFracDto)
-
-	if err != nil {
-		return errGenericCfg.GetErrorFromFunctionCall(
-			"numStrFracDtoUtil030",
-			"setInvalid()",
-			"", "",
-			err)
-	}
-
-	sourceFracDigitsLen := len(sourceNumFracDto.fracDigitsAbsValueRunes)
-
-	nsFracDto.isValid = sourceNumFracDto.isValid
-	nsFracDto.numType = sourceNumFracDto.numType.Clone()
-	nsFracDto.numericSign = sourceNumFracDto.numericSign.Clone()
-	nsFracDto.fracDigitsAbsValueRunes = make([]rune, sourceFracDigitsLen)
-	nsFracDto.numFractionalDigits = 0
-
-	for i, char := range sourceNumFracDto.fracDigitsAbsValueRunes {
-		nsFracDto.fracDigitsAbsValueRunes[i] = char
-		nsFracDto.numFractionalDigits++
-	}
-
-	nsFracDto.valueIsZero = sourceNumFracDto.valueIsZero
-	nsFracDto.valueIsPlusOne = sourceNumFracDto.valueIsPlusOne
-	nsFracDto.valueIsMinusOne = sourceNumFracDto.valueIsMinusOne
-	nsFracDto.hasLeadingMinusSign = sourceNumFracDto.hasLeadingMinusSign
-	nsFracDto.hasLeadingParenSign = sourceNumFracDto.hasLeadingParenSign
-	nsFracDto.hasTrailingParenSign = sourceNumFracDto.hasTrailingParenSign
-	nsFracDto.hasLeadingPlusSign = sourceNumFracDto.hasLeadingPlusSign
-
-	_, err = new(numStrFracDtoUtil020).isValidNumStrFracDto(nsFracDto)
-
-	if err != nil {
-		return errGenericCfg.GetErrorFromFunctionCall(
-			"numStrFracDtoUtil020",
-			"isValidNumStrFracDto()",
-			"", "",
+			"numStrFracDtoUtil060",
+			"cloneInto()",
+			"cloneInto(nsFracDto, destinationNumStrFracDto)",
+			"",
 			err)
 	}
 
 	return nil
 }
 
-// CopyOut copies the host (source) NumStrFracDto object's structure
-// member variable values into the corresponding member variables of
-// the outgoing 'destinationNumStrFracDto' object.
-//
-// The method locks the host mutex for the duration of the copy and
-// also locks the destination object's mutex while writing its member
-// values, so concurrent readers and writers of either object never
-// observe a partially-copied state.  The slice member
-// 'fracDigitsAbsValueRunes' is deep-copied element-by-element;
-// pointer members such as 'numType' and 'numericSign' are cloned via
-// their respective Clone() methods so that the destination never
-// shares memory with the host.
-//
-// The method validates the host before copying and returns an error
-// if the host is invalid.  On successful return, the destination
-// object reflects the host's member variable values.
-//
-// Input Parameters
-// ----------------
-//
-// destinationNumStrFracDto *NumStrFracDto
-// Member variable values from the host (source) NumStrFracDto
-// object will be copied into corresponding member variables
-// of this destinationNumStrFracDto object.  This parameter
-// must be a non-nil pointer.
-//
-// Return Parameters
-// -----------------
-//
-// error
-// Returns 'nil' on success.  Returns a non-nil error if the
-// pointer receiver is nil, if the destination is a nil pointer,
-// if the host object is invalid, or if the destination's
-// setInvalid operation fails during the copy.
 func (nsFracDto *NumStrFracDto) CopyOut(destinationNumStrFracDto *NumStrFracDto) error {
 
 	errGenericCfg := new(ePref.ErrorGenericFactory).NewErrorGenericConfig(
@@ -279,50 +165,20 @@ func (nsFracDto *NumStrFracDto) CopyOut(destinationNumStrFracDto *NumStrFracDto)
 			"Error: Input parameter 'destinationNumStrFracDto' is a nil pointer")
 	}
 
-	var err error
-
-	_, err = new(numStrFracDtoUtil020).isValidNumStrFracDto(nsFracDto)
-
-	if err != nil {
-		return errGenericCfg.GetErrorFromFunctionCall(
-			"numStrFracDtoUtil020",
-			"isValidNumStrFracDto()",
-			"", "",
-			err)
-	}
-
-	lenFracDigits := len(nsFracDto.fracDigitsAbsValueRunes)
-
 	destinationNumStrFracDto.mu.Lock()
 
 	defer destinationNumStrFracDto.mu.Unlock()
 
-	err = new(numStrFracDtoUtil030).setInvalid(destinationNumStrFracDto)
+	err := new(numStrFracDtoUtil060).cloneInto(nsFracDto, destinationNumStrFracDto)
 
 	if err != nil {
 		return errGenericCfg.GetErrorFromFunctionCall(
-			"numStrFracDtoUtil030",
-			"setInvalid()",
-			"", "",
+			"numStrFracDtoUtil060",
+			"cloneInto()",
+			"cloneInto(nsFracDto, destinationNumStrFracDto)",
+			"",
 			err)
 	}
-
-	destinationNumStrFracDto.numType = nsFracDto.numType.Clone()
-	destinationNumStrFracDto.numericSign = nsFracDto.numericSign.Clone()
-	destinationNumStrFracDto.numFractionalDigits = uint(lenFracDigits)
-	destinationNumStrFracDto.fracDigitsAbsValueRunes = make([]rune, lenFracDigits)
-
-	for i, char := range nsFracDto.fracDigitsAbsValueRunes {
-		destinationNumStrFracDto.fracDigitsAbsValueRunes[i] = char
-	}
-
-	destinationNumStrFracDto.valueIsZero = nsFracDto.valueIsZero
-	destinationNumStrFracDto.valueIsPlusOne = nsFracDto.valueIsPlusOne
-	destinationNumStrFracDto.valueIsMinusOne = nsFracDto.valueIsMinusOne
-	destinationNumStrFracDto.hasLeadingMinusSign = nsFracDto.hasLeadingMinusSign
-	destinationNumStrFracDto.hasLeadingParenSign = nsFracDto.hasLeadingParenSign
-	destinationNumStrFracDto.hasTrailingParenSign = nsFracDto.hasTrailingParenSign
-	destinationNumStrFracDto.hasLeadingPlusSign = nsFracDto.hasLeadingPlusSign
 
 	return nil
 }
