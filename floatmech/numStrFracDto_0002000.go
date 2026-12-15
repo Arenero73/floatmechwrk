@@ -73,8 +73,11 @@ func (nsfUtil20 *numStrFracDtoUtil020) isValidNumStrFracDto(nsFracDto *NumStrFra
 
 	}
 
-	if nsFracDto.decimalSeparatorRunes == nil {
+	if nsFracDto.decimalSeparatorRunes == nil ||
+		len(nsFracDto.decimalSeparatorRunes) == 0 {
+
 		nsFracDto.decimalSeparatorRunes = make([]rune, 1)
+
 		nsFracDto.decimalSeparatorRunes[0] = '.'
 	}
 
@@ -85,6 +88,8 @@ func (nsfUtil20 *numStrFracDtoUtil020) isValidNumStrFracDto(nsFracDto *NumStrFra
 	var invalidErrMsg string
 
 	if nsFracDto.fracDigitsAbsValueRunes == nil || len(nsFracDto.fracDigitsAbsValueRunes) == 0 {
+
+		nsFracDto.fracDigitsAbsValueRunes = make([]rune, 0)
 
 		invalidErrMsg = "fracDigitsAbsValueRunes is uninitialized"
 
@@ -159,18 +164,25 @@ func (nsfUtil20 *numStrFracDtoUtil020) isValidNumStrFracDto(nsFracDto *NumStrFra
 			nsFracDto.fracDigitsAbsValueRunes[0] == '1' {
 
 			if nsFracDto.numericSign.IsPositive() {
+
 				nsFracDto.valueIsZero = false
 				nsFracDto.valueIsPlusOne = true
 				nsFracDto.valueIsMinusOne = false
 				nsFracDto.hasLeadingMinusSign = false
 				nsFracDto.hasLeadingParenSign = false
 				nsFracDto.hasTrailingParenSign = false
+
 			} else {
 				// Must be negative
 
 				nsFracDto.valueIsZero = false
+
 				nsFracDto.valueIsPlusOne = false
+
 				nsFracDto.valueIsMinusOne = true
+
+				nsFracDto.hasLeadingPlusSign = false
+
 				nsFracDto.numericSign.SetNegative()
 
 			}
@@ -178,9 +190,12 @@ func (nsfUtil20 *numStrFracDtoUtil020) isValidNumStrFracDto(nsFracDto *NumStrFra
 	}
 
 	nsFracDto.isValid = true
+
 	nsFracDto.isPopulated = true
+
 	nsFracDto.numType.SetFractionPart()
-	nsFracDto.numFractionalDigits = uint(lenFracDigits)
+
+	nsFracDto.numFractionalRuneDigits = uint(lenFracDigits)
 
 	return true, nil
 }

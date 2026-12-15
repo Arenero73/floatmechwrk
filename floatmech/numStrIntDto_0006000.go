@@ -70,7 +70,7 @@ func (nsiDU060 *numStrIntDtoUtil060) setEmptyAndInvalid(nsIntDto *NumStrIntDto) 
 	nsIntDto.hasLeadingTrailingParenSigns = false
 	nsIntDto.hasLeadingPlusSign = false
 	nsIntDto.intDigitsAbsValueRunes = make([]rune, 0)
-	nsIntDto.numIntegerDigits = 0
+	nsIntDto.numIntegerDigitRunes = 0
 	nsIntDto.thousandsSeparatorRunes = make([]rune, 1)
 	nsIntDto.thousandsSeparatorRunes[0] = ','
 

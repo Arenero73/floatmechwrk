@@ -107,7 +107,7 @@ func (nsiDtoUtil030 *numStrIntDtoUtil030) cloneInto(source *NumStrIntDto, dest *
 	dest.hasLeadingParenSign = source.hasLeadingParenSign
 	dest.hasTrailingParenSign = source.hasTrailingParenSign
 	dest.hasLeadingPlusSign = source.hasLeadingPlusSign
-	dest.numIntegerDigits = source.numIntegerDigits
+	dest.numIntegerDigitRunes = source.numIntegerDigitRunes
 
 	lenSourceRuneArray := len(source.intDigitsAbsValueRunes)
 

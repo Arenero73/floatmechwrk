@@ -13,7 +13,7 @@ type NumStrFracDto struct {
 	isPopulated             bool
 	numType                 *NumericValueType
 	numericSign             *NumericSignType
-	numFractionalDigits     uint
+	numFractionalRuneDigits uint
 	fracDigitsAbsValueRunes []rune
 	decimalSeparatorRunes   []rune
 	valueIsZero             bool
@@ -256,7 +256,7 @@ func (nsFracDto *NumStrFracDto) ExtendFracDigitsWithZero(deltaZerosToAdd uint) e
 
 	nsFracDto.fracDigitsAbsValueRunes = append(nsFracDto.fracDigitsAbsValueRunes, deltaZeroRunes...)
 
-	nsFracDto.numFractionalDigits = uint(len(nsFracDto.fracDigitsAbsValueRunes))
+	nsFracDto.numFractionalRuneDigits = uint(len(nsFracDto.fracDigitsAbsValueRunes))
 
 	nsFracDto.isValid, err = new(numStrFracDtoUtil020).isValidNumStrFracDto(nsFracDto)
 
@@ -825,7 +825,7 @@ func (nsFracDto *NumStrFracDto) GetNumberOfFracDigits() (uint, error) {
 			err)
 	}
 
-	return nsFracDto.numFractionalDigits, nil
+	return nsFracDto.numFractionalRuneDigits, nil
 }
 
 // GetNumericSignType returns a pointer to the host object's

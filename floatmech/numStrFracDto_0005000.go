@@ -40,7 +40,7 @@ func (nsiUtil50 *numStrFracDtoUtil050) setValidZeroNumStrFracDto(nsFracDto *NumS
 	nsFracDto.hasLeadingPlusSign = false
 	nsFracDto.fracDigitsAbsValueRunes = make([]rune, 1)
 	nsFracDto.fracDigitsAbsValueRunes[0] = '0'
-	nsFracDto.numFractionalDigits = 0
+	nsFracDto.numFractionalRuneDigits = 0
 	nsFracDto.decimalSeparatorRunes = make([]rune, 1)
 	nsFracDto.decimalSeparatorRunes[0] = '.'
 
