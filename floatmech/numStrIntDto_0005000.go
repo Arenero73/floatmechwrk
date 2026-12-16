@@ -179,19 +179,19 @@ func (nsiUtil50 *numStrIntDtoUtil050) setPureIntDigits(
 		}
 	} // End of 'for' loop
 
-	tempNumStrIntDto.numIntegerDigitRunes = uint(len(tempNumStrIntDto.intDigitsAbsValueRunes))
+	tempNumStrIntDto.numIntegerDigits = uint(len(tempNumStrIntDto.intDigitsAbsValueRunes))
 
-	if tempNumStrIntDto.numIntegerDigitRunes == 0 && foundZeroDigit {
+	if tempNumStrIntDto.numIntegerDigits == 0 && foundZeroDigit {
 
 		tempNumStrIntDto.intDigitsAbsValueRunes =
 			append(tempNumStrIntDto.intDigitsAbsValueRunes, '0')
 
-		tempNumStrIntDto.numIntegerDigitRunes = uint(len(tempNumStrIntDto.intDigitsAbsValueRunes))
+		tempNumStrIntDto.numIntegerDigits = uint(len(tempNumStrIntDto.intDigitsAbsValueRunes))
 	}
 
 	if len(tempNumStrIntDto.intDigitsAbsValueRunes) == 0 {
 
-		tempNumStrIntDto.numIntegerDigitRunes = 0
+		tempNumStrIntDto.numIntegerDigits = 0
 
 		err1 = errGenericCfg.GetErrorNativeToFunction(
 			fmt.Sprintf("pureIntDigitsStr = %s", pureIntDigitsStr),

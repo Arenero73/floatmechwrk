@@ -133,6 +133,43 @@ func (nsFloat *NumStrFloatDto) ExtendFracDigitsWithZero(deltaExtension uint) err
 	return nil
 }
 
+// GetAbsValFloatNumStr returns the absolute value (unsigned) of the stored
+// floating point number as a string. The result is formed by concatenating
+// the integer digit absolute value, the decimal separator, and the fractional
+// digit absolute value, with no leading sign. A valid NumStrFloatDto is
+// required.	A nil receiver or an invalid object returns an error.
+//
+// Input Parameters
+// ----------------
+//
+// (no parameters other than the receiver)
+//
+// Return Parameters
+// -----------------
+//
+// string, error
+// Returns the unsigned number string on success, or an empty string and an
+// error if the receiver is nil or the object is invalid.
+func (nsFloat *NumStrFloatDto) GetAbsValFloatNumStr() (string, error) {
+
+	if nsFloat == nil {
+		return "", errors.New("nil NumStrFloatDto")
+	}
+
+	nsFloat.mu.Lock()
+
+	defer nsFloat.mu.Unlock()
+
+	if !nsFloat.isValid {
+		return "", errors.New("error: NumStrFloatDto object is invalid")
+	}
+
+	return string(nsFloat.intElement.intDigitsAbsValueRunes) +
+			string(nsFloat.fracElement.decimalSeparatorRunes) +
+			string(nsFloat.fracElement.fracDigitsAbsValueRunes),
+		nil
+}
+
 func (nsFloat *NumStrFloatDto) GetAbsValueFloatNumRunes() (intRunes, fracRunes, decimalSeparatorRunes []rune, err error) {
 
 	if nsFloat == nil {
@@ -182,43 +219,6 @@ func (nsFloat *NumStrFloatDto) GetAbsValueFloatNumRunes() (intRunes, fracRunes, 
 	}
 
 	return intRunes, fracRunes, decSepRunes, nil
-}
-
-// GetAbsValFloatNumStr returns the absolute value (unsigned) of the stored
-// floating point number as a string. The result is formed by concatenating
-// the integer digit absolute value, the decimal separator, and the fractional
-// digit absolute value, with no leading sign. A valid NumStrFloatDto is
-// required.	A nil receiver or an invalid object returns an error.
-//
-// Input Parameters
-// ----------------
-//
-// (no parameters other than the receiver)
-//
-// Return Parameters
-// -----------------
-//
-// string, error
-// Returns the unsigned number string on success, or an empty string and an
-// error if the receiver is nil or the object is invalid.
-func (nsFloat *NumStrFloatDto) GetAbsValFloatNumStr() (string, error) {
-
-	if nsFloat == nil {
-		return "", errors.New("nil NumStrFloatDto")
-	}
-
-	nsFloat.mu.Lock()
-
-	defer nsFloat.mu.Unlock()
-
-	if !nsFloat.isValid {
-		return "", errors.New("error: NumStrFloatDto object is invalid")
-	}
-
-	return string(nsFloat.intElement.intDigitsAbsValueRunes) +
-			string(nsFloat.fracElement.decimalSeparatorRunes) +
-			string(nsFloat.fracElement.fracDigitsAbsValueRunes),
-		nil
 }
 
 func (nsFloat *NumStrFloatDto) GetFracElementFloatDto() *NumStrFracDto {
@@ -279,7 +279,7 @@ func (nsFloat *NumStrFloatDto) GetNumFractionalDigits() (uint, error) {
 		return 0, err
 	}
 
-	return nsFloat.fracElement.numFractionalRuneDigits, nil
+	return nsFloat.fracElement.numFractionalDigits, nil
 }
 
 func (nsFloat *NumStrFloatDto) GetNumIntegerDigits() (uint, error) {
@@ -300,7 +300,7 @@ func (nsFloat *NumStrFloatDto) GetNumIntegerDigits() (uint, error) {
 		return 0, err
 	}
 
-	return nsFloat.intElement.numIntegerDigitRunes, nil
+	return nsFloat.intElement.numIntegerDigits, nil
 }
 
 func (nsFloat *NumStrFloatDto) GetNumSign() (numSignType *NumericSignType, err error) {
@@ -609,7 +609,7 @@ func (nsFloat *NumStrFloatDto) NumIntegerDigits() (uint, error) {
 		return 0, err
 	}
 
-	return nsFloat.intElement.numIntegerDigitRunes, nil
+	return nsFloat.intElement.numIntegerDigits, nil
 }
 
 func (nsFloat *NumStrFloatDto) SetDecimalSeparator(decimalSeparatorStr string) error {
@@ -648,7 +648,7 @@ func (nsFloat *NumStrFloatDto) SetFractionalPart(fractionalPart *NumStrFracDto) 
 		return errors.New("error: fractionalPart object is invalid")
 	}
 
-	isValid, err := fractionalPart.IsValid()
+	isValid, err := fractionalPart.IsValidOnError()
 
 	if !isValid {
 		return fmt.Errorf("error: fractionalPart object is invalid\n"+
@@ -725,7 +725,7 @@ func (nsFloat *NumStrFloatDto) SetIntegerFractionalParts(integerPart *NumStrIntD
 			"integerPart Error: %s\n", err)
 	}
 
-	_, err = fractionalPart.IsValid()
+	_, err = fractionalPart.IsValidOnError()
 
 	if err != nil {
 		return fmt.Errorf("error: Input parameter 'fractionalPart' is invalid\n"+

@@ -126,7 +126,7 @@ func (nsiUtil20 *numStrIntDtoUtil020) isValidNumStrIntDto(nsiDto *NumStrIntDto) 
 
 	lenIntDigits := len(nsiDto.intDigitsAbsValueRunes)
 
-	nsiDto.numIntegerDigitRunes = uint(lenIntDigits)
+	nsiDto.numIntegerDigits = uint(lenIntDigits)
 
 	nsiDto.isValid = false
 	nsiDto.isPopulated = true
@@ -168,7 +168,7 @@ func (nsiUtil20 *numStrIntDtoUtil020) isValidNumStrIntDto(nsiDto *NumStrIntDto) 
 	}
 
 	nsiDto.isValid = true
-	nsiDto.numIntegerDigitRunes = uint(len(nsiDto.intDigitsAbsValueRunes))
+	nsiDto.numIntegerDigits = uint(len(nsiDto.intDigitsAbsValueRunes))
 
 	return true, nil
 }

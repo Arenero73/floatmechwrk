@@ -15,7 +15,7 @@ type NumStrIntDto struct {
 	isPopulated                  bool // Opposite of isEmpty
 	numType                      *NumericValueType
 	numericSign                  *NumericSignType
-	numIntegerDigitRunes         uint
+	numIntegerDigits             uint
 	intDigitsAbsValueRunes       []rune
 	thousandsSeparatorRunes      []rune
 	valueIsZero                  bool
