@@ -713,7 +713,7 @@ func (nsFracDto *NumStrFracDto) GetFracDecimalSeparatorStr() (string, error) {
 	errGenericCfg := new(ePref.ErrorGenericFactory).NewErrorGenericConfig(
 		"numStrFracDto_0001000.go",
 		"NumStrFracDto",
-		"GetFracDecimalSeparatorRunes()")
+		"GetFracDecimalSeparatorStr()")
 
 	if nsFracDto == nil {
 		return "", errGenericCfg.GetErrorInputParameterNilPointer(
@@ -1108,7 +1108,7 @@ func (nsFracDto *NumStrFracDto) GetValueIsZero() (bool, error) {
 //
 // # Input Parameters
 //
-// # None
+// None.
 //
 // # Return Parameters
 //
@@ -1151,7 +1151,7 @@ func (nsFracDto *NumStrFracDto) IsValidNoError() bool {
 //
 // # Input Parameters
 //
-// # None
+// None.
 //
 // # Return Parameters
 //
