@@ -126,7 +126,7 @@ func (df4 *decimalFloatUtil040) validateFloatNumStr(
 				fmt.Sprintf("scientific notation exponent %d exceeds allowed range [-%d, %d]", sciExp, maxSciExp, maxSciExp))
 		}
 
-		numValueType = ScientificNotationValue
+		numValueType = NumericValueType(ScientificNotationValue)
 	}
 
 	// For scientific notation, the mantissa (base), '-' is only
@@ -146,7 +146,7 @@ func (df4 *decimalFloatUtil040) validateFloatNumStr(
 	}
 
 	if !numValueType.IsScientificNotation() {
-		numValueType = FloatingPointValue
+		numValueType = NumericValueType(FloatingPointValue)
 	}
 
 	return numValueType, nil

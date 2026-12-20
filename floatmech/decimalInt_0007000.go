@@ -82,7 +82,7 @@ func (decIntUtil70 *decimalIntUtil070) isValidOnErrorDecimalInt(decInt *DecimalI
 	var invalidErrMsg string
 
 	if decInt.numValueType == nil ||
-		decInt.numValueType.IsNotValid() {
+		!decInt.numValueType.IsValidNoError() {
 
 		isIntDtoInvalid = true
 
@@ -103,7 +103,7 @@ func (decIntUtil70 *decimalIntUtil070) isValidOnErrorDecimalInt(decInt *DecimalI
 			decInt.numValueType.String())
 
 	} else if decInt.numSignType == nil ||
-		!decInt.numSignType.IsValid() {
+		!decInt.numSignType.IsValidNoError() {
 
 		isIntDtoInvalid = true
 

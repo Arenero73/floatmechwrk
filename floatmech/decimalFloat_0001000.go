@@ -44,11 +44,13 @@ type DecimalFloat struct {
 // clone is a brand-new object owned exclusively by the caller and is
 // not locked.
 //
-// # Input Parameters
+// Input Parameters
+// ----------------
 //
-// None.
+// # None
 //
-// # Return Parameters
+// Return Parameters
+// -----------------
 //
 // *DecimalFloat
 // Pointer to a newly created DecimalFloat object containing

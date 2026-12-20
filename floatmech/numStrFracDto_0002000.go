@@ -93,13 +93,13 @@ func (nsfUtil20 *numStrFracDtoUtil020) isValidOnErrorNumStrFracDto(nsFracDto *Nu
 
 		invalidErrMsg = "isPopulated flag set to 'false'"
 
-	} else if nsFracDto.numType == nil || nsFracDto.numType.IsNotValid() {
+	} else if nsFracDto.numType == nil || !nsFracDto.numType.IsValidNoError() {
 
 		isFracDtoInvalid = true
 
 		invalidErrMsg = "numType is invalid"
 
-	} else if nsFracDto.numericSign == nil || !nsFracDto.numericSign.IsValid() {
+	} else if nsFracDto.numericSign == nil || !nsFracDto.numericSign.IsValidNoError() {
 
 		isFracDtoInvalid = true
 
@@ -145,7 +145,7 @@ func (nsfUtil20 *numStrFracDtoUtil020) isValidOnErrorNumStrFracDto(nsFracDto *Nu
 		nsFracDto.hasLeadingMinusSign = false
 		nsFracDto.hasLeadingParenSign = false
 		nsFracDto.hasTrailingParenSign = false
-		nsFracDto.numericSign.SetPositive()
+		nsFracDto.numericSign.SetPositiveSign()
 
 	} else {
 		// hasNonZeroDigits == true
@@ -168,7 +168,7 @@ func (nsfUtil20 *numStrFracDtoUtil020) isValidOnErrorNumStrFracDto(nsFracDto *Nu
 				nsFracDto.valueIsZero = false
 				nsFracDto.valueIsPlusOne = false
 				nsFracDto.valueIsMinusOne = true
-				nsFracDto.numericSign.SetNegative()
+				nsFracDto.numericSign.SetNegativeSign()
 
 			}
 		}

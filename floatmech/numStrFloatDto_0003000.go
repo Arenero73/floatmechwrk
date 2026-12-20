@@ -58,7 +58,7 @@ func (nsfU30 *numStrFloatUtil030) setNumStrFloat(nsFloat *NumStrFloatDto, baseSt
 
 	nsFloat.isValid = false
 	nsFloat.numType.SetInvalid()
-	nsFloat.numericSign.SetInvalid()
+	nsFloat.numericSign.SetInvalidNumericSign()
 	nsFloat.valueIsZero = false
 	nsFloat.valueIsPlusOne = false
 	nsFloat.valueIsMinusOne = false
@@ -78,7 +78,7 @@ func (nsfU30 *numStrFloatUtil030) setNumStrFloat(nsFloat *NumStrFloatDto, baseSt
 		return err
 	}
 
-	_, err2 = nsFloat.intElement.IsValid()
+	_, err2 = nsFloat.intElement.IsValidOnError()
 
 	if err2 != nil {
 
@@ -118,9 +118,9 @@ func (nsfU30 *numStrFloatUtil030) setNumStrFloat(nsFloat *NumStrFloatDto, baseSt
 
 	if nsFloat.intElement.hasLeadingMinusSign || (nsFloat.intElement.hasLeadingParenSign &&
 		nsFloat.fracElement.hasTrailingParenSign) {
-		nsFloat.numericSign.SetNegative()
+		nsFloat.numericSign.SetNegativeSign()
 	} else {
-		nsFloat.numericSign.SetPositive()
+		nsFloat.numericSign.SetPositiveSign()
 	}
 
 	err2 = nsFloat.fracElement.SetDecimalSeparatorRunes(decSepRunes)
@@ -173,7 +173,7 @@ errExit:
 
 	nsFloat.isValid = false
 	nsFloat.numType.SetInvalid()
-	nsFloat.numericSign.SetInvalid()
+	nsFloat.numericSign.SetInvalidNumericSign()
 	nsFloat.valueIsZero = false
 	nsFloat.valueIsPlusOne = false
 	nsFloat.valueIsMinusOne = false

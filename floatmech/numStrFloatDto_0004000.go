@@ -27,13 +27,13 @@ func (nsfU40 *numStrFloatUtil040) isValidNumStrFloatDto(nsFloat *NumStrFloatDto)
 
 	nsFloat.isValid = false
 
-	nsFloat.numericSign.SetInvalid()
+	nsFloat.numericSign.SetInvalidNumericSign()
 
 	nsFloat.numType.SetInvalid()
 
 	var isValidIntElement, isValidFracElement bool
 
-	isValidIntElement, _ = nsFloat.intElement.IsValid()
+	isValidIntElement, _ = nsFloat.intElement.IsValidOnError()
 
 	isValidFracElement, _ = nsFloat.fracElement.IsValidOnError()
 
@@ -48,11 +48,11 @@ func (nsfU40 *numStrFloatUtil040) isValidNumStrFloatDto(nsFloat *NumStrFloatDto)
 	if nsFloat.intElement.hasLeadingMinusSign || (nsFloat.intElement.hasLeadingParenSign &&
 		nsFloat.fracElement.hasTrailingParenSign) {
 
-		nsFloat.numericSign.SetNegative()
+		nsFloat.numericSign.SetNegativeSign()
 
 	} else {
 
-		nsFloat.numericSign.SetPositive()
+		nsFloat.numericSign.SetPositiveSign()
 	}
 
 	if nsFloat.intElement.valueIsZero && nsFloat.fracElement.valueIsZero {

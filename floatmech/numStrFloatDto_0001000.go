@@ -324,15 +324,15 @@ func (nsFloat *NumStrFloatDto) GetNumSign() (numSignType *NumericSignType, err e
 
 	if nsFloat.numericSign.IsNegative() {
 
-		numSignType.SetNegative()
+		numSignType.SetNegativeSign()
 
 	} else if nsFloat.numericSign.IsPositive() {
 
-		numSignType.SetPositive()
+		numSignType.SetPositiveSign()
 
 	} else {
 
-		numSignType.SetInvalid()
+		numSignType.SetInvalidNumericSign()
 
 	}
 
@@ -680,7 +680,7 @@ func (nsFloat *NumStrFloatDto) SetIntegerPart(integerPart *NumStrIntDto) error {
 		return errors.New("error: integerPart	 object is invalid")
 	}
 
-	isValid, err := integerPart.IsValid()
+	isValid, err := integerPart.IsValidOnError()
 
 	if !isValid {
 		return fmt.Errorf("error: integerPart object is invalid\n"+
@@ -718,7 +718,7 @@ func (nsFloat *NumStrFloatDto) SetIntegerFractionalParts(integerPart *NumStrIntD
 			"fractionalPart is a nil pointer\n")
 	}
 
-	_, err := integerPart.IsValid()
+	_, err := integerPart.IsValidOnError()
 
 	if err != nil {
 		return fmt.Errorf("error: integerPart object is invalid\n"+

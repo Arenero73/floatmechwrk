@@ -27,14 +27,14 @@ type LeadingNumericSignType struct {
 // this enumeration represents the invalid state.
 type LeadingNumericSignState int
 
-// InvalidLeadingSign, LeadingMinusSign, LeadingPlusSign,
+// InvalidLeadingNumericSignState, LeadingMinusSign, LeadingPlusSign,
 // ImpliedPlusSign, LeadingTrailingParenSigns
 //
 // Enumerated constants representing the possible leading sign
 // states of a numeric string.  The invalid state is the zero
 // value of this enumeration.
 const (
-	InvalidLeadingSign LeadingNumericSignState = iota
+	InvalidLeadingNumericSignState LeadingNumericSignState = iota
 	LeadingMinusSign
 	LeadingPlusSign
 	ImpliedPlusSign // There is no sign present but a plus sign is implied
@@ -51,6 +51,53 @@ var LeadingNumericSignStateNames = [...]string{
 	"LeadingPlus",
 	"ImpliedPlus",
 	"LeadingTrailingParen",
+}
+
+// AreEqual reports whether the host LeadingNumericSignType value and
+// the guest LeadingNumericSignType value hold the same sign state.
+//
+// # Input Parameters
+//
+// guestValue *NumericSignType
+// The guest value whose sign state is compared to that of the
+// host value for equality.
+//
+// # Return Parameters
+//
+// bool
+//
+// Returns true if both sign values are equal, otherwise false.
+func (lnst *LeadingNumericSignType) AreEqual(guestValue *LeadingNumericSignType) (bool, error) {
+
+	errGenericCfg := new(ePref.ErrorGenericFactory).NewErrorGenericConfig(
+		"leadingNumericSignType_0001000.go",
+		"LeadingNumericSignType",
+		"AreEqual()")
+
+	if lnst == nil {
+		return false,
+			errGenericCfg.GetErrorInputParameterNilPointer(
+				"lnst", "", "", "",
+				"Invalid method pointer receiver",
+				"Error: Pointer receiver is 'nil'")
+	}
+
+	lnst.mu.Lock()
+
+	defer lnst.mu.Unlock()
+
+	if guestValue == nil {
+		return false, errGenericCfg.GetErrorInputParameterNilPointer(
+			"guestValue", "", "", "",
+			"Invalid method input parameter",
+			"Error: Input parameter 'guestValue' is a nil pointer")
+	}
+
+	if *lnst == *guestValue {
+		return true, nil
+	}
+
+	return false, nil
 }
 
 // CloneNoError returns a newly created *LeadingNumericSignType
@@ -361,35 +408,6 @@ func (lnst *LeadingNumericSignType) IsImpliedPlusSign() bool {
 	return false
 }
 
-// IsInvalidLeadingSign reports whether the host object fails
-// validation.
-//
-// # Input Parameters
-//
-// None.
-//
-// # Return Parameters
-//
-// bool
-// Returns 'true' if the host object is nil or does not reflect
-// a valid enumerated leading sign state; otherwise 'false'.
-func (lnst *LeadingNumericSignType) IsInvalidLeadingSign() bool {
-
-	if lnst == nil {
-		return true
-	}
-
-	lnst.mu.Lock()
-
-	defer lnst.mu.Unlock()
-
-	if lnst.isValid {
-		return false
-	}
-
-	return true
-}
-
 // IsLeadingMinus reports whether the host object's sign state
 // equals LeadingMinusSign.
 //
@@ -633,7 +651,7 @@ func (lnst *LeadingNumericSignType) SetImpliedPlusSign() {
 }
 
 // SetInvalidLeadingSign sets the host object's sign state to
-// InvalidLeadingSign.
+// InvalidLeadingNumericSignState.
 //
 // # Input Parameters
 //
@@ -652,7 +670,7 @@ func (lnst *LeadingNumericSignType) SetInvalidLeadingSign() {
 
 	defer lnst.mu.Unlock()
 
-	new(leadingNumericSignTypeUtil050).setSignState(lnst, InvalidLeadingSign)
+	new(leadingNumericSignTypeUtil050).setSignState(lnst, InvalidLeadingNumericSignState)
 }
 
 // SetLeadingMinusSign sets the host object's sign state to

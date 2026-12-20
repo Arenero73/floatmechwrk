@@ -118,7 +118,7 @@ func (decIntUtil030 *decimalIntUtil030) setDecimalIntFromNumStr(
 
 		decInt.numValueType.SetInteger()
 
-		decInt.numSignType.SetInvalid()
+		decInt.numSignType.SetInvalidNumericSign()
 
 		// TODO Fix Numeric Sign
 	}

@@ -19,10 +19,10 @@ func TestNumStrIntDto_CloneNoError_00010(t *testing.T) {
 		return
 	}
 
-	cloneIsValid, err := cloneDto.IsValid()
+	cloneIsValid, err := cloneDto.IsValidOnError()
 
 	if err == nil {
-		t.Errorf("IsValid() on clone of nil receiver should have\n"+
+		t.Errorf("IsValidOnError() on clone of nil receiver should have\n"+
 			"returned error. It did NOT return the expected error.\n"+
 			"cloneIsValid= %v Error= nil", cloneIsValid)
 		return
@@ -57,10 +57,10 @@ func TestNumStrIntDto_CloneNoError_00020(t *testing.T) {
 		return
 	}
 
-	cloneIsValid, err := cloneDto.IsValid()
+	cloneIsValid, err := cloneDto.IsValidOnError()
 
 	if err != nil {
-		t.Errorf("IsValid() on clone of valid empty source NumStrIntDto\n"+
+		t.Errorf("IsValidOnError() on clone of valid empty source NumStrIntDto\n"+
 			"SHOULD NOT have returned error. It did return an unexpected error.\n"+
 			"cloneIsValid= %v Error= nil", cloneIsValid)
 		return
@@ -128,11 +128,11 @@ func TestNumStrIntDto_CloneNoError_00030(t *testing.T) {
 
 	if !cloneSignType.IsPositive() {
 		t.Errorf("expected clone sign to be positive\n"+
-			"got sign = %v", *cloneSignType)
+			"got sign = %s", cloneSignType.String())
 		return
 	}
 
-	cloneSignType.SetNegative()
+	cloneSignType.SetNegativeSign()
 
 	hostSignType, err := nsIntDto.GetNumericSignType()
 
@@ -284,7 +284,7 @@ func TestNumStrIntDto_CloneNoError_00050(t *testing.T) {
 
 	if !cloneSignType.IsPositive() {
 		t.Errorf("expected clone sign to be positive (zero treated as positive)\n"+
-			"got sign = %v", *cloneSignType)
+			"got sign = %s", cloneSignType.String())
 		return
 	}
 
@@ -373,15 +373,15 @@ func TestNumStrIntDto_CloneOnError_00010(t *testing.T) {
 		return
 	}
 
-	isValid, err := sourceDto.IsValid()
+	isValid, err := sourceDto.IsValidOnError()
 
 	if err != nil {
-		t.Errorf("IsValid() returned error\nError = %v", err)
+		t.Errorf("IsValidOnError() returned error\nError = %v", err)
 		return
 	}
 
 	if !isValid {
-		t.Errorf("IsValid() returned invalid value\n"+
+		t.Errorf("IsValidOnError() returned invalid value\n"+
 			"isValid = %v", isValid)
 		return
 	}
@@ -393,10 +393,10 @@ func TestNumStrIntDto_CloneOnError_00010(t *testing.T) {
 		return
 	}
 
-	isValid, err = destination.IsValid()
+	isValid, err = destination.IsValidOnError()
 
 	if err != nil {
-		t.Errorf("IsValid() returned error on destination.IsValid()\nError = %v", err)
+		t.Errorf("IsValidOnError() returned error on destination.IsValidOnError()\nError = %v", err)
 		return
 	}
 
@@ -500,7 +500,7 @@ func TestNumStrIntDto_CopyIn_00030(t *testing.T) {
 
 	if !actualSignType.IsPositive() {
 		t.Errorf("expected destination sign to be positive\n"+
-			"got sign = %v", *actualSignType)
+			"got sign = %s", actualSignType.String())
 		return
 	}
 
@@ -825,7 +825,7 @@ func TestNumStrIntDto_CopyOut_00030(t *testing.T) {
 
 	if !actualSignType.IsPositive() {
 		t.Errorf("expected destination sign to be positive\n"+
-			"got sign = %v", *actualSignType)
+			"got sign = %s", actualSignType.String())
 		return
 	}
 
