@@ -47,8 +47,8 @@ type decimalFloatUtil060 struct{}
 func (decFloatU060 *decimalFloatUtil060) cloneInto(source *DecimalFloat, dest *DecimalFloat) error {
 
 	errGenericCfg := new(ePref.ErrorGenericFactory).NewErrorGenericConfig(
-		"decimal_0007000.go",
-		"decimalFloatUtil070",
+		"decimal_0006000.go",
+		"decimalFloatUtil060",
 		"isValidDecimalFloat()")
 
 	if decFloatU060 == nil {
@@ -85,7 +85,8 @@ func (decFloatU060 *decimalFloatUtil060) cloneInto(source *DecimalFloat, dest *D
 			"Error: Input parameter 'dest' is a nil pointer")
 	}
 
-	isValid, err := new(decimalFloatUtil070).isValidOnErrorDecimalFloat(source)
+	// cloneInto() ALWAYS validates the source object
+	isValid, err := new(decimalFloatUtil100).isValidOnErrorDecimalFloat(source)
 
 	if !isValid || err != nil {
 
