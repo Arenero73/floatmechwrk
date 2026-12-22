@@ -3,23 +3,22 @@ package floatmech
 import (
 	"fmt"
 	"math/big"
-	"strings"
 
 	ePref "github.com/MikeAustin71/errpref/v2"
 )
 
 type decimalIntUtil030 struct{}
 
-func (decIntUtil030 *decimalIntUtil030) setDecimalIntFromNumStr(
+func (decIntUtil030 *decimalIntUtil030) convertNumStrToIntegerDecInt(
 	decInt *DecimalInt,
 	numStr string,
 	decimalSeparator string,
 	thousandsSeparator string) error {
 
 	errGenericCfg := new(ePref.ErrorGenericFactory).NewErrorGenericConfig(
-		"numStrIntDto_0003000.go",
-		"DecimalInt",
-		"CloneOnError()")
+		"decimalInt_0003000.go",
+		"decimalIntUtil030",
+		"convertNumStrToInteger()")
 
 	if decIntUtil030 == nil {
 		return errGenericCfg.GetErrorInputParameterNilPointer(
@@ -63,67 +62,85 @@ func (decIntUtil030 *decimalIntUtil030) setDecimalIntFromNumStr(
 
 	}
 
-	numComponents := strings.Split(numStr, decimalSeparator)
-
-	if len(numComponents) == 0 || len(numComponents) > 2 {
-
-		return errGenericCfg.GetErrorInputParameterOutOfRange(
-			fmt.Sprintf("numStr = %s", numStr),
-			"", "", "",
-			"Invalid method input parameter 'numStr'",
-			"Error: 'numStr' contains more than one decimal separator!")
-
-	}
-
 	var err1 error
 
-	if len(numComponents) == 1 {
+	numStrIntDto := new(NumStrIntDto).NewNumStrIntDto()
 
-		numStrIntDto := new(NumStrIntDto)
+	err1 = numStrIntDto.SetPureIntDigits(numStr)
 
-		err1 = numStrIntDto.SetPureIntDigits(numComponents[0])
+	if err1 != nil {
 
-		if err1 != nil {
-			return errGenericCfg.GetErrorFromFunctionCall(
-				"NumStrIntDto",
-				"SetPureIntDigits(numComponents[0])",
-				"",
-				"",
-				err1)
-		}
-
-		pureNumStr := string(numStrIntDto.intDigitsAbsValueRunes)
-
-		if len(pureNumStr) == 0 {
-
-			return errGenericCfg.GetErrorNativeToFunction(
-				"pureNumStr",
-				"", "", "",
-				"NumStrIntDto failed to convert\n"+
-					"as Pure Number String",
-				"Error: numStrIntDto.SetPureIntDigits(numComponents[0])")
-		}
-
-		decInt = new(decimalIntUtil100).getInvalidDecimalInt()
-
-		decInt.absValDecimalInt = big.NewInt(0)
-
-		decInt.absValDecimalInt.SetString(pureNumStr, 10)
-
-		decInt.tenToExponent = big.NewInt(0)
-
-		decInt.thousandsSeparatorRunes = []rune(thousandsSeparator)
-
-		decInt.decimalSeparatorRunes = []rune(decimalSeparator)
-
-		decInt.numValueType.SetInteger()
-
-		decInt.numSignType.SetInvalidNumericSign()
-
-		// TODO Fix Numeric Sign
+		return errGenericCfg.GetErrorFromFunctionCall(
+			"NumStrIntDto",
+			"SetPureIntDigits(numStr)",
+			"",
+			"",
+			err1)
 	}
 
-	// TODO Add processing for
+	var ok bool
+
+	ok, err1 = numStrIntDto.IsValidOnError()
+
+	if err1 != nil {
+
+		return errGenericCfg.GetErrorFromFunctionCall(
+			"NumStrIntDto",
+			"numStrIntDto.IsValidOnError()",
+			"numStrIntDto is invalid",
+			"numStrIntDto creation from 'numStr' failed",
+			err1)
+	}
+
+	pureNumStr := string(numStrIntDto.intDigitsAbsValueRunes)
+
+	if len(pureNumStr) == 0 {
+
+		return errGenericCfg.GetErrorNativeToFunction(
+			"pureNumStr",
+			"", "", "",
+			"NumStrIntDto failed to convert\n"+
+				"as Pure Number String",
+			"Error: numStrIntDto.SetPureIntDigits(numComponents[0])")
+	}
+
+	decInt = new(decimalIntUtil100).getDecIntZeroAndValid()
+
+	_, ok = decInt.absValDecimalInt.SetString(pureNumStr, 10)
+
+	if !ok {
+
+		return errGenericCfg.GetErrorNativeToFunction(
+			fmt.Sprintf("pureNumStr = '%s'", pureNumStr),
+			"",
+			"",
+			"",
+			"decInt.absValDecimalInt.SetString(pureNumStr, 10)\n"+
+				"returned ok == false",
+			"Error: 'pureNumStr' is invalid")
+	}
+
+	// Set tenToExponent to zero, because this is an
+	// integer
+	decInt.tenToExponent = big.NewInt(0)
+
+	decInt.thousandsSeparatorRunes = []rune(thousandsSeparator)
+
+	decInt.decimalSeparatorRunes = []rune(decimalSeparator)
+
+	decInt.numValueType.SetInteger()
+
+	decInt.numSignType, err1 = numStrIntDto.GetNumericSignType()
+
+	if err1 != nil {
+
+		return errGenericCfg.GetErrorFromFunctionCall(
+			"NumStrIntDto",
+			"numStrIntDto.GetNumericSignType()",
+			"",
+			"",
+			err1)
+	}
 
 	return nil
 }

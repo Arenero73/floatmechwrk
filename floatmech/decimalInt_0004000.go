@@ -7,20 +7,20 @@ import (
 	ePref "github.com/MikeAustin71/errpref/v2"
 )
 
-type decimalIntDtoUtil040 struct{}
+type decimalIntUtil040 struct{}
 
-func (diDtoU40 *decimalIntDtoUtil040) cloneInto(source *DecimalInt, dest *DecimalInt) error {
+func (decIntU40 *decimalIntUtil040) cloneInto(source *DecimalInt, dest *DecimalInt) error {
 
 	errGenericCfg := new(ePref.ErrorGenericFactory).NewErrorGenericConfig(
-		"numStrIntDto_0002000.go",
+		"decimalInt_0004000.go",
 		"decimalIntDtoUtil040",
 		"cloneInto()")
 
-	if diDtoU40 == nil {
+	if decIntU40 == nil {
 		return errGenericCfg.GetErrorInputParameterNilPointer(
-			"diDtoU40 == nil", "", "", "",
+			"decIntU40 == nil", "", "", "",
 			"Invalid method pointer receiver",
-			"Error: Pointer receiver 'diDtoU40' is 'nil'")
+			"Error: Pointer receiver 'decIntU40' is 'nil'")
 	}
 
 	if source == nil {
@@ -44,7 +44,7 @@ func (diDtoU40 *decimalIntDtoUtil040) cloneInto(source *DecimalInt, dest *Decima
 	if err != nil {
 
 		return errGenericCfg.GetErrorFromFunctionCall(
-			"decimalIntUtil070",
+			"decimalIntUtil110",
 			"isValidOnErrorDecimalInt",
 			"isValidOnErrorDecimalInt(source)",
 			"DecimalInt object 'source' is invalid!",
@@ -63,23 +63,18 @@ func (diDtoU40 *decimalIntDtoUtil040) cloneInto(source *DecimalInt, dest *Decima
 			err)
 	}
 
-	err = new(decimalIntUtil090).setDecIntZeroAndValid(dest)
-
-	if err != nil {
-
-		return errGenericCfg.GetErrorFromFunctionCall(
-			"decimalIntUtil090",
-			"setDecIntZeroAndValid",
-			"setDecIntZeroAndValid(dest)",
-			"",
-			err)
-	}
+	dest = new(decimalIntUtil100).getDecIntZeroAndValid()
 
 	dest.isValid = source.isValid
+
 	dest.isValueZero = source.isValueZero
+
 	dest.isValuePlusOne = source.isValuePlusOne
+
 	dest.absValDecimalInt = big.NewInt(0).Set(source.absValDecimalInt)
+
 	dest.tenToExponent = big.NewInt(0).Set(source.tenToExponent)
+
 	lenSrcRunes := len(source.decimalSeparatorRunes)
 
 	dest.thousandsSeparatorRunes = make([]rune, lenSrcRunes)

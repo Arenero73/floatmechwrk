@@ -27,17 +27,7 @@ func (decIntUtil80 *decimalIntUtil080) setDecIntInvalid(decInt *DecimalInt) erro
 			"Error: Input parameter 'decInt' is a nil pointer")
 	}
 
-	err := new(decimalIntUtil090).setDecIntZeroAndValid(decInt)
-
-	if err != nil {
-
-		return errGenericCfg.GetErrorFromFunctionCall(
-			"decimalIntUtil090",
-			"setDecIntZeroAndValid(decInt)",
-			"",
-			"",
-			err)
-	}
+	decInt = new(decimalIntUtil100).getDecIntZeroAndValid()
 
 	decInt.isValid = false
 
