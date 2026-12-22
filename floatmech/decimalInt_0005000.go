@@ -1,13 +1,16 @@
 package floatmech
 
-import ePref "github.com/MikeAustin71/errpref/v2"
+import (
+	"fmt"
+
+	ePref "github.com/MikeAustin71/errpref/v2"
+)
 
 type decimalIntUtil050 struct{}
 
 func (decIntU050 *decimalIntUtil050) convertNumStrToNumStrFracDto(
 	numStr string,
-	decimalSeparator string,
-	thousandsSeparator string) (*NumStrFracDto, error) {
+	decimalSeparator string) (*NumStrFracDto, error) {
 
 	errGenericCfg := new(ePref.ErrorGenericFactory).NewErrorGenericConfig(
 		"decimalInt_0005000.go",
@@ -38,15 +41,6 @@ func (decIntU050 *decimalIntUtil050) convertNumStrToNumStrFracDto(
 			"decimalSeparator", "", "", "",
 			"Invalid method input parameter",
 			"Error: Input parameter 'decimalSeparator' is an empty string")
-
-	}
-
-	if len(thousandsSeparator) == 0 {
-
-		return numStrFracDto, errGenericCfg.GetErrorInputParameterOutOfRange(
-			"thousandsSeparator", "", "", "",
-			"Invalid method input parameter",
-			"Error: Input parameter 'thousandsSeparator' is an empty string")
 
 	}
 
@@ -137,6 +131,57 @@ func (decIntU050 *decimalIntUtil050) convertNumStrToNumStrIntDto(
 			"Invalid method input parameter",
 			"Error: Input parameter 'decimalSeparator' is an empty string")
 
+	}
+
+	err2 := numStrIntDto.SetPureIntDigits(numStr)
+
+	if err2 != nil {
+
+		return numStrIntDto, errGenericCfg.GetErrorFromFunctionCall(
+			"NumStrIntDto",
+			"SetPureIntDigits(numStr)",
+			fmt.Sprintf("numStr = '%s'", numStr),
+			"numStrIntDto.SetPureIntDigits() failed",
+			err2)
+	}
+
+	err2 = numStrIntDto.SetThousandsSeparatorStr(thousandsSeparator)
+
+	if err2 != nil {
+
+		return numStrIntDto, errGenericCfg.GetErrorFromFunctionCall(
+			"NumStrIntDto",
+			"SetThousandsSeparatorStr(thousandsSeparator)",
+			fmt.Sprintf("thousandsSeparator = '%s'", thousandsSeparator),
+			"numStrIntDto.SetThousandsSeparatorStr() failed",
+			err2)
+	}
+
+	var isValid bool
+
+	isValid, err2 = numStrIntDto.IsValidOnError()
+
+	if err2 != nil {
+
+		return numStrIntDto, errGenericCfg.GetErrorFromFunctionCall(
+			"NumStrIntDto",
+			"numStrIntDto.IsValidOnError()",
+			fmt.Sprintf("numStrIntDto was created from input parameter"+
+				"'numStr' = '%s'", numStr),
+			"numStrIntDto is invalid",
+			err2)
+	}
+
+	if !isValid {
+
+		return numStrIntDto, errGenericCfg.GetErrorNativeToFunction(
+			"numStrDto.IsValidOnError() = 'false'",
+			"",
+			"",
+			"",
+			fmt.Sprintf("numStrIntDto was created from input parameter"+
+				"'numStr' = '%s'", numStr),
+			"numStrIntDto is invalid")
 	}
 
 	return numStrIntDto, nil
