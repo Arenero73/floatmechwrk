@@ -2,13 +2,12 @@ package floatmech
 
 import (
 	"math/big"
-	"sync"
 
 	ePref "github.com/MikeAustin71/errpref/v2"
 )
 
 type DecimalInt struct {
-	mu                      sync.Mutex
+	mu                      orderedFloatMechMutex
 	isValid                 bool
 	isValueZero             bool
 	isValuePlusOne          bool

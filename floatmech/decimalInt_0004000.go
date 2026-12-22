@@ -39,7 +39,7 @@ func (diDtoU40 *decimalIntDtoUtil040) cloneInto(source *DecimalInt, dest *Decima
 			"Error: Input parameter 'source' is a nil pointer")
 	}
 
-	isValid, err := new(decimalIntUtil070).isValidOnErrorDecimalInt(source)
+	isValid, err := new(decimalIntUtil110).isValidOnErrorDecimalInt(source)
 
 	if err != nil {
 
@@ -122,7 +122,7 @@ func (diDtoU40 *decimalIntDtoUtil040) cloneInto(source *DecimalInt, dest *Decima
 			err)
 	}
 
-	isValid, err = new(decimalIntUtil070).isValidOnErrorDecimalInt(dest)
+	isValid, err = new(decimalIntUtil110).isValidOnErrorDecimalInt(dest)
 
 	if err != nil {
 

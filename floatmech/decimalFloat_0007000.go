@@ -17,7 +17,7 @@ func (decFloatU070 *decimalFloatUtil070) lockPairDecimalFloatTypes(
 		return errGenericCfg.GetErrorInputParameterNilPointer(
 			"decFloatU070", "", "", "",
 			"Invalid method pointer receiver",
-			"Error: Pointer receiver 'decFloatU100' is 'nil'")
+			"Error: Pointer receiver 'decFloatU070' is 'nil'")
 	}
 
 	if a == nil {
