@@ -16,6 +16,17 @@ type numStrFracDtoUtil030 struct{}
 // object passed as parameter nsIntDto is also rejected with an
 // error.
 //
+// # Invalid State - Definition
+// BE ADVISED, Creating an instance of NumStrFracDto (nsFracDto) in
+// an invalid state means that:
+// - numStrFracDto.isValid = false
+// - numStrFracDto.isPopulated = false
+// - numStrFracDto.numType (NumericValueType) = Invalid
+// - numStrFracDto.numericSign (NumericSignType) = Invalid
+// - numStrFracDto.fracDigitsAbsValueRunes = make([]rune, 0)
+// - numStrFracDto.decimalSeparatorRunes = make([]rune, 0)
+// - numStrFracDto.valueIsZero = false
+//
 // # Input Parameters
 //
 // nsIntDto *NumStrFracDto
@@ -28,14 +39,14 @@ type numStrFracDtoUtil030 struct{}
 // Returns 'nil' on success.  Returns a non-nil error if the
 // pointer receiver is nil or if the input object is a nil
 // pointer.
-func (nsiUtil30 *numStrFracDtoUtil030) setInvalid(nsFracDto *NumStrFracDto) error {
+func (nsFracDtoUtil30 *numStrFracDtoUtil030) setInvalid(nsFracDto *NumStrFracDto) error {
 
 	errGenericCfg := new(ePref.ErrorGenericFactory).NewErrorGenericConfig(
 		"numStrFracDto_0003000.go",
 		"numStrFracDtoUtil030",
 		"setInvalid()")
 
-	if nsiUtil30 == nil {
+	if nsFracDtoUtil30 == nil {
 		return errGenericCfg.GetErrorInputParameterNilPointer(
 			"nsiUtil30", "", "", "",
 			"Invalid method pointer receiver",
@@ -44,23 +55,15 @@ func (nsiUtil30 *numStrFracDtoUtil030) setInvalid(nsFracDto *NumStrFracDto) erro
 
 	if nsFracDto == nil {
 		return errGenericCfg.GetErrorInputParameterNilPointer(
-			"nsIntDto", "", "", "",
-			"Invalid method input parameter",
-			"Error: Input parameter 'nsIntDto' is a nil pointer")
-	}
-
-	err := new(numStrFracDtoUtil050).setValidZeroNumStrFracDto(nsFracDto)
-
-	if err != nil {
-		return errGenericCfg.GetErrorFromFunctionCall(
-			"numStrFracDtoUtil050",
-			"setValidZeroNumStrFracDto(nsFracDto)",
+			"nsFracDto",
 			"",
 			"",
-			err)
+			"",
+			"nsFracDto == 'nil'",
+			"Error: Input parameter 'nsFracDto' is a 'nil' pointer")
 	}
 
-	nsFracDto.isValid = false
+	new(numStrFracDtoUtil090).setInvalidNumStrFracDto(nsFracDto)
 
 	return nil
 }

@@ -3,14 +3,15 @@ package floatmech
 import (
 	"errors"
 	"fmt"
-	"sync"
+
+	ePref "github.com/MikeAustin71/errpref/v2"
 )
 
 // NumStrFloatDto is a data transfer object designed to
 // describe the elements of a number string representing a
 // floating point numeric value.
 type NumStrFloatDto struct {
-	mu                              sync.Mutex
+	mu                              orderedFloatMechMutex
 	isValid                         bool
 	numType                         *NumericValueType
 	numericSign                     *NumericSignType
@@ -23,72 +24,283 @@ type NumStrFloatDto struct {
 	hasLeadingAndTrailingParenSigns bool
 }
 
-// Clone returns a deep copy of the NumStrFloatDto object. It allocates a new
-// NumStrFloatDto and deep-copies the integer and fractional element sub-DTOs,
-// allocates new rune slices for the decimal and thousands separators, and
-// copies all scalar state fields. Nil sub-elements are initialized to new
-// default instances before cloning so that the resulting DTO is fully
-// populated and usable.
+// CloneNoError returns a newly created *NumStrFloatDto object
+// which is an exact clone of the host NumStrFloatDto object.
+// This method differs from CloneOnError() in that this method
+// does not return an error.
 //
-// Input Parameters
-// ----------------
+// If errors are encountered, this method returns an invalid
+// clone.  An invalid NumStrFloatDto object will return 'false'
+// when evaluated by the IsValidNoError() method.
 //
-// nsFloat *NumStrFloatDto
-// 'nsFloat' is the receiver object whose state is cloned. A nil receiver is
-// not accepted and will cause a nil pointer dereference.
+// The clone is created under the host's mutex so concurrent
+// readers and writers of the host never observe a partially
+// copied value.  The returned clone is a brand-new object
+// owned exclusively by the caller and is not locked.
 //
-// Return Parameters
-// -----------------
+// # Input Parameters
+//
+// None.
+//
+// # Return Parameters
 //
 // *NumStrFloatDto
-// Returns a fully initialized deep copy of the receiver.
-func (nsFloat *NumStrFloatDto) Clone() *NumStrFloatDto {
+// Pointer to a newly created NumStrFloatDto object containing
+// duplicate member variable values from the host NumStrFloatDto
+// object.
+//
+// Note: If errors were encountered during processing, this
+// NumStrFloatDto object will be returned in an invalid state.
+func (nsFloatDto *NumStrFloatDto) CloneNoError() *NumStrFloatDto {
 
-	if nsFloat == nil {
-		return new(NumStrFloatDto).NewNumStrFloatDto()
+	invalidNumStrFloatDto := new(NumStrFloatDto)
+
+	new(numStrFloatUtil090).setInvalidNumStrFloatDto(invalidNumStrFloatDto)
+
+	if nsFloatDto == nil {
+		return invalidNumStrFloatDto
 	}
 
-	nsFloat.mu.Lock()
+	nsFloatDto.mu.Lock()
 
-	defer nsFloat.mu.Unlock()
-
-	_, err := new(numStrFloatUtil040).isValidNumStrFloatDto(nsFloat)
-
-	if err != nil {
-		return new(NumStrFloatDto).NewNumStrFloatDto()
-	}
-
-	if nsFloat.intElement == nil {
-		nsFloat.intElement = new(NumStrIntDto).NewNumStrIntDto()
-	}
-
-	if nsFloat.fracElement == nil {
-		nsFloat.fracElement = new(NumStrFracDto).NewNumStrFracDto()
-	}
+	defer nsFloatDto.mu.Unlock()
 
 	newNumStrFloatDto := new(NumStrFloatDto).NewNumStrFloatDto()
 
-	newNumStrFloatDto.intElement = nsFloat.intElement.CloneNoError()
+	err := new(numStrFloatUtil080).cloneInto(nsFloatDto, newNumStrFloatDto)
 
-	newNumStrFloatDto.fracElement = nsFloat.fracElement.CloneNoError()
-
-	newNumStrFloatDto.isValid = nsFloat.isValid
-
-	newNumStrFloatDto.numType = nsFloat.numType.CloneNoError()
-
-	newNumStrFloatDto.numericSign = nsFloat.numericSign.CloneNoError()
-
-	newNumStrFloatDto.valueIsZero = nsFloat.valueIsZero
-
-	newNumStrFloatDto.valueIsPlusOne = nsFloat.valueIsPlusOne
-
-	newNumStrFloatDto.valueIsMinusOne = nsFloat.valueIsMinusOne
-
-	newNumStrFloatDto.hasLeadingMinusSign = nsFloat.hasLeadingMinusSign
-
-	newNumStrFloatDto.hasLeadingAndTrailingParenSigns = nsFloat.hasLeadingAndTrailingParenSigns
+	if err != nil {
+		return invalidNumStrFloatDto
+	}
 
 	return newNumStrFloatDto
+}
+
+// CloneOnError returns a newly created *NumStrFloatDto object
+// which is an exact clone of the host NumStrFloatDto object.
+//
+// The clone is created under the host's mutex so concurrent
+// readers and writers of the host never observe a partially
+// copied value.  The returned clone is a brand-new object
+// owned exclusively by the caller and is not locked.
+//
+// # Input Parameters
+//
+// None.
+//
+// # Return Parameters
+//
+// *NumStrFloatDto
+// Pointer to a newly created NumStrFloatDto object containing
+// duplicate member variable values from the host NumStrFloatDto
+// object.
+//
+// error
+// If no errors are encountered during processing, this
+// parameter will be set to 'nil'.  Otherwise, an appropriate
+// error message will be returned in the error object.
+func (nsFloatDto *NumStrFloatDto) CloneOnError() (*NumStrFloatDto, error) {
+
+	errGenericCfg := new(ePref.ErrorGenericFactory).NewErrorGenericConfig(
+		"numStrFloatDto_0001000.go",
+		"NumStrFloatDto",
+		"CloneOnError()")
+
+	if nsFloatDto == nil {
+		return &NumStrFloatDto{}, errGenericCfg.GetErrorInputParameterNilPointer(
+			"nsFloat", "", "", "",
+			"Invalid method pointer receiver",
+			"Error: 'nsFloat' pointer receiver is 'nil'")
+	}
+
+	nsFloatDto.mu.Lock()
+
+	defer nsFloatDto.mu.Unlock()
+
+	newNumStrFloatDto := new(NumStrFloatDto).NewNumStrFloatDto()
+
+	err := new(numStrFloatUtil080).cloneInto(nsFloatDto, newNumStrFloatDto)
+
+	if err != nil {
+		return &NumStrFloatDto{}, errGenericCfg.GetErrorFromFunctionCall(
+			"numStrFloatUtil080",
+			"cloneInto()",
+			"",
+			"",
+			err)
+	}
+
+	return newNumStrFloatDto, nil
+}
+
+// CopyIn receives an incoming NumStrFloatDto object
+// (sourceNumStrFloatDto) and copies its structure member variable
+// values into the structure member variables of the host, or
+// receiving, NumStrFloatDto object.
+//
+// Both the host mutex and the source object's mutex are
+// acquired in globally consistent lock order so concurrent
+// readers and writers never observe a partially updated state
+// and deadlock conditions are eliminated.
+//
+// # Input Parameters
+//
+// sourceNumStrFloatDto *NumStrFloatDto
+// Member variable values from this NumStrFloatDto object will
+// be copied into the corresponding member variables of the
+// host, or receiving, NumStrFloatDto object.  This parameter
+// must be a non-nil pointer.
+//
+// # Return Parameters
+//
+// error
+// If no errors are encountered during processing, this
+// parameter will be set to 'nil'.  Otherwise, an appropriate
+// error message will be returned in the error object.
+func (nsFloatDto *NumStrFloatDto) CopyIn(sourceNumStrFloatDto *NumStrFloatDto) (err error) {
+
+	err = nil
+
+	errGenericCfg := new(ePref.ErrorGenericFactory).NewErrorGenericConfig(
+		"numStrFloatDto_0001000.go",
+		"NumStrFloatDto",
+		"CopyIn()")
+
+	if nsFloatDto == nil {
+		return errGenericCfg.GetErrorInputParameterNilPointer(
+			"nsFloat", "", "", "",
+			"Invalid method pointer receiver",
+			"Error: 'nsFloat' pointer receiver is 'nil'")
+	}
+
+	if sourceNumStrFloatDto == nil {
+		return errGenericCfg.GetErrorInputParameterNilPointer(
+			"sourceNumStrFloatDto", "", "", "",
+			"Invalid method input parameter",
+			"Error: Input parameter 'sourceNumStrFloatDto' is a nil pointer")
+	}
+
+	if sourceNumStrFloatDto == nsFloatDto {
+		return err
+	}
+
+	lockFuncPtr := new(numStrFloatUtil070)
+
+	err2 := lockFuncPtr.lockPairNumStrFloatDtoTypes(nsFloatDto, sourceNumStrFloatDto)
+
+	if err2 != nil {
+		return errGenericCfg.GetErrorFromFunctionCall(
+			"numStrFloatUtil070",
+			"lockPairNumStrFloatDtoTypes()",
+			"",
+			"Lock operation failed",
+			err2)
+	}
+
+	var unlockErr error
+
+	defer func() {
+		unlockErr = lockFuncPtr.unlockPairNumStrFloatDtoTypes(nsFloatDto, sourceNumStrFloatDto)
+		err = errors.Join(err, unlockErr)
+	}()
+
+	err2 = new(numStrFloatUtil080).cloneInto(sourceNumStrFloatDto, nsFloatDto)
+
+	if err2 != nil {
+		return errGenericCfg.GetErrorFromFunctionCall(
+			"numStrFloatUtil080",
+			"cloneInto()",
+			"",
+			"",
+			err2)
+	}
+
+	return err
+}
+
+// CopyOut receives an outgoing NumStrFloatDto object
+// (destinationNumStrFloatDto) and copies the host's structure
+// member variable values into the structure member variables
+// of this destinationNumStrFloatDto NumStrFloatDto object.
+//
+// Both the host mutex and the destination object's mutex are
+// acquired in globally consistent lock order so concurrent
+// readers and writers never observe a partially updated state
+// and deadlock conditions are eliminated.
+//
+// # Input Parameters
+//
+// destinationNumStrFloatDto *NumStrFloatDto
+// Member variable values from the host (source) NumStrFloatDto
+// object will be copied into corresponding member variables
+// of the destinationNumStrFloatDto NumStrFloatDto object.
+// This parameter must be a non-nil pointer.
+//
+// # Return Parameters
+//
+// error
+// If no errors are encountered during processing, this
+// parameter will be set to 'nil'.  Otherwise, an appropriate
+// error message will be returned in the error object.
+func (nsFloatDto *NumStrFloatDto) CopyOut(destinationNumStrFloatDto *NumStrFloatDto) (err error) {
+
+	err = nil
+
+	errGenericCfg := new(ePref.ErrorGenericFactory).NewErrorGenericConfig(
+		"numStrFloatDto_0001000.go",
+		"NumStrFloatDto",
+		"CopyOut()")
+
+	if nsFloatDto == nil {
+		return errGenericCfg.GetErrorInputParameterNilPointer(
+			"nsFloat", "", "", "",
+			"Invalid method pointer receiver",
+			"Error: Pointer receiver is 'nil'")
+	}
+
+	if destinationNumStrFloatDto == nil {
+		return errGenericCfg.GetErrorInputParameterNilPointer(
+			"destinationNumStrFloatDto", "", "", "",
+			"Invalid method input parameter",
+			"Error: Input parameter 'destinationNumStrFloatDto' is a nil pointer")
+	}
+
+	if destinationNumStrFloatDto == nsFloatDto {
+		return err
+	}
+
+	lockFuncPtr := new(numStrFloatUtil070)
+
+	err2 := lockFuncPtr.lockPairNumStrFloatDtoTypes(nsFloatDto, destinationNumStrFloatDto)
+
+	if err2 != nil {
+		return errGenericCfg.GetErrorFromFunctionCall(
+			"numStrFloatUtil070",
+			"lockPairNumStrFloatDtoTypes()",
+			"",
+			"Lock operation failed",
+			err2)
+	}
+
+	var unlockErr error
+
+	defer func() {
+		unlockErr = lockFuncPtr.unlockPairNumStrFloatDtoTypes(nsFloatDto, destinationNumStrFloatDto)
+		err = errors.Join(err, unlockErr)
+	}()
+
+	err2 = new(numStrFloatUtil080).cloneInto(nsFloatDto, destinationNumStrFloatDto)
+
+	if err2 != nil {
+		return errGenericCfg.GetErrorFromFunctionCall(
+			"numStrFloatUtil080",
+			"cloneInto()",
+			"",
+			"",
+			err2)
+	}
+
+	return err
 }
 
 // ExtendFracDigitsWithZero appends deltaExtension zero digits to the
@@ -110,24 +322,37 @@ func (nsFloat *NumStrFloatDto) Clone() *NumStrFloatDto {
 // error
 // Returns nil on success, or a wrapped error if the fractional element
 // cannot be extended.
-func (nsFloat *NumStrFloatDto) ExtendFracDigitsWithZero(deltaExtension uint) error {
+func (nsFloatDto *NumStrFloatDto) ExtendFracDigitsWithZero(deltaExtension uint) error {
 
-	if nsFloat == nil {
-		return errors.New("nil NumStrFloatDto")
+	errGenericCfg := new(ePref.ErrorGenericFactory).NewErrorGenericConfig(
+		"numStrFloatDto_0001000.go",
+		"NumStrFloatDto",
+		"ExtendFracDigitsWithZero()")
+
+	if nsFloatDto == nil {
+		return errGenericCfg.GetErrorInputParameterNilPointer(
+			"nsFloat", "", "", "",
+			"Invalid method pointer receiver",
+			"Error: Pointer receiver is 'nil'")
 	}
 
-	nsFloat.mu.Lock()
+	nsFloatDto.mu.Lock()
 
-	defer nsFloat.mu.Unlock()
+	defer nsFloatDto.mu.Unlock()
 
-	if nsFloat.fracElement == nil {
-		nsFloat.fracElement = new(NumStrFracDto).NewNumStrFracDto()
+	if nsFloatDto.fracElement == nil {
+		nsFloatDto.fracElement = new(NumStrFracDto).NewNumStrFracDto()
 	}
 
-	err := nsFloat.fracElement.ExtendFracDigitsWithZero(deltaExtension)
+	err := nsFloatDto.fracElement.ExtendFracDigitsWithZero(deltaExtension)
 
 	if err != nil {
-		return fmt.Errorf("NumStrFloatDto ExtendFracDigitsWithZero:\n %w", err)
+		return errGenericCfg.GetErrorFromFunctionCall(
+			"NumStrFracDto",
+			"ExtendFracDigitsWithZero()",
+			"",
+			"",
+			err)
 	}
 
 	return nil
@@ -150,649 +375,1586 @@ func (nsFloat *NumStrFloatDto) ExtendFracDigitsWithZero(deltaExtension uint) err
 // string, error
 // Returns the unsigned number string on success, or an empty string and an
 // error if the receiver is nil or the object is invalid.
-func (nsFloat *NumStrFloatDto) GetAbsValFloatNumStr() (string, error) {
+func (nsFloatDto *NumStrFloatDto) GetAbsValFloatNumStr() (string, error) {
 
-	if nsFloat == nil {
-		return "", errors.New("nil NumStrFloatDto")
+	errGenericCfg := new(ePref.ErrorGenericFactory).NewErrorGenericConfig(
+		"numStrFloatDto_0001000.go",
+		"NumStrFloatDto",
+		"GetAbsValFloatNumStr()")
+
+	if nsFloatDto == nil {
+		return "", errGenericCfg.GetErrorInputParameterNilPointer(
+			"nsFloat", "", "", "",
+			"Invalid method pointer receiver",
+			"Error: Pointer receiver is 'nil'")
 	}
 
-	nsFloat.mu.Lock()
+	nsFloatDto.mu.Lock()
 
-	defer nsFloat.mu.Unlock()
+	defer nsFloatDto.mu.Unlock()
 
-	if !nsFloat.isValid {
-		return "", errors.New("error: NumStrFloatDto object is invalid")
+	if !nsFloatDto.isValid {
+		return "", errGenericCfg.GetErrorNativeToFunction(
+			"", "", "", "",
+			"Host NumStrFloatDto object is invalid",
+			"Error: NumStrFloatDto object is invalid")
 	}
 
-	return string(nsFloat.intElement.intDigitsAbsValueRunes) +
-			string(nsFloat.fracElement.decimalSeparatorRunes) +
-			string(nsFloat.fracElement.fracDigitsAbsValueRunes),
+	return string(nsFloatDto.intElement.intDigitsAbsValueRunes) +
+			string(nsFloatDto.fracElement.decimalSeparatorRunes) +
+			string(nsFloatDto.fracElement.fracDigitsAbsValueRunes),
 		nil
 }
 
-func (nsFloat *NumStrFloatDto) GetAbsValueFloatNumRunes() (intRunes, fracRunes, decimalSeparatorRunes []rune, err error) {
+// GetAbsValueFloatNumRunes returns the absolute value of the host
+// floating point number as three separate rune slices: the integer
+// digits, the fractional digits, and the decimal separator.
+//
+// Input Parameters
+// ----------------
+//
+// (no parameters other than the receiver)
+//
+// Return Parameters
+// -----------------
+//
+// intRunes, fracRunes, decimalSeparatorRunes []rune, error
+// Returns the three rune slices on success, or empty rune slices
+// and an error if the receiver is nil or the object is invalid.
+func (nsFloatDto *NumStrFloatDto) GetAbsValueFloatNumRunes() (intRunes, fracRunes, decimalSeparatorRunes []rune, err error) {
 
-	if nsFloat == nil {
+	errGenericCfg := new(ePref.ErrorGenericFactory).NewErrorGenericConfig(
+		"numStrFloatDto_0001000.go",
+		"NumStrFloatDto",
+		"GetAbsValueFloatNumRunes()")
+
+	if nsFloatDto == nil {
 		return make([]rune, 0),
 			make([]rune, 0),
 			make([]rune, 0),
-			errors.New("error: NumStrFloatDto object is invalid")
+			errGenericCfg.GetErrorInputParameterNilPointer(
+				"nsFloat", "", "", "",
+				"Invalid method pointer receiver",
+				"Error: Pointer receiver is 'nil'")
 	}
 
-	nsFloat.mu.Lock()
+	nsFloatDto.mu.Lock()
 
-	defer nsFloat.mu.Unlock()
+	defer nsFloatDto.mu.Unlock()
 
-	nsFloat.isValid, err = new(numStrFloatUtil040).isValidNumStrFloatDto(nsFloat)
+	nsFloatDto.isValid, err = new(numStrFloatUtil040).isValidOnErrorNumStrFloatDto(nsFloatDto)
 
 	if err != nil {
 		return make([]rune, 0),
 			make([]rune, 0),
 			make([]rune, 0),
-			err
+			errGenericCfg.GetErrorFromFunctionCall(
+				"numStrFloatUtil040",
+				"isValidOnErrorNumStrFloatDto()",
+				"",
+				"",
+				err)
 	}
 
-	intRunes, err = nsFloat.intElement.GetIntNumRunesAbsValue()
+	intRunes, err = nsFloatDto.intElement.GetIntNumRunesAbsValue()
 
 	if err != nil {
 		return make([]rune, 0),
 			make([]rune, 0),
 			make([]rune, 0),
-			err
+			errGenericCfg.GetErrorFromFunctionCall(
+				"NumStrIntDto",
+				"GetIntNumRunesAbsValue()",
+				"",
+				"",
+				err)
 	}
 
-	fracRunes, err = nsFloat.fracElement.GetFracNumRunesAbsValue()
+	fracRunes, err = nsFloatDto.fracElement.GetFracNumRunesAbsValue()
 
 	if err != nil {
 		return make([]rune, 0),
 			make([]rune, 0),
 			make([]rune, 0),
-			err
+			errGenericCfg.GetErrorFromFunctionCall(
+				"NumStrFracDto",
+				"GetFracNumRunesAbsValue()",
+				"",
+				"",
+				err)
 	}
 
-	lenDecSepRunes := len(nsFloat.fracElement.decimalSeparatorRunes)
+	lenDecSepRunes := len(nsFloatDto.fracElement.decimalSeparatorRunes)
 
 	decSepRunes := make([]rune, lenDecSepRunes)
 
 	for i := range lenDecSepRunes {
-		decSepRunes[i] = nsFloat.fracElement.decimalSeparatorRunes[i]
+		decSepRunes[i] = nsFloatDto.fracElement.decimalSeparatorRunes[i]
 	}
 
 	return intRunes, fracRunes, decSepRunes, nil
 }
 
-func (nsFloat *NumStrFloatDto) GetFracElementFloatDto() *NumStrFracDto {
+// GetFracElementFloatDto returns a clone of the host's fractional
+// element.
+//
+// Input Parameters
+// ----------------
+//
+// (no parameters other than the receiver)
+//
+// Return Parameters
+// -----------------
+//
+// *NumStrFracDto
+// Returns a clone of the fractional element on success, or a
+// newly created, invalid NumStrFracDto if the receiver is nil or
+// the fractional element is nil.
+func (nsFloatDto *NumStrFloatDto) GetFracElementFloatDto() *NumStrFracDto {
 
-	if nsFloat == nil {
+	if nsFloatDto == nil {
 		return new(NumStrFracDto).NewNumStrFracDto()
 	}
 
-	nsFloat.mu.Lock()
+	nsFloatDto.mu.Lock()
 
-	defer nsFloat.mu.Unlock()
+	defer nsFloatDto.mu.Unlock()
 
-	if nsFloat.fracElement == nil {
-
-		nsFloat.fracElement = new(NumStrFracDto).NewNumStrFracDto()
+	if nsFloatDto.fracElement == nil {
+		nsFloatDto.fracElement = new(NumStrFracDto).NewNumStrFracDto()
 
 		return new(NumStrFracDto).NewNumStrFracDto()
 	}
 
-	return nsFloat.fracElement.CloneNoError()
+	return nsFloatDto.fracElement.CloneNoError()
 }
 
-func (nsFloat *NumStrFloatDto) GetIntElementFloatDto() *NumStrIntDto {
+// GetIntElementFloatDto returns a clone of the host's integer
+// element.
+//
+// Input Parameters
+// ----------------
+//
+// (no parameters other than the receiver)
+//
+// Return Parameters
+// -----------------
+//
+// *NumStrIntDto
+// Returns a clone of the integer element on success, or a
+// newly created, invalid NumStrIntDto if the receiver is nil or
+// the integer element is nil.
+func (nsFloatDto *NumStrFloatDto) GetIntElementFloatDto() *NumStrIntDto {
 
-	if nsFloat == nil {
+	if nsFloatDto == nil {
 		return new(NumStrIntDto).NewNumStrIntDto()
 	}
 
-	nsFloat.mu.Lock()
+	nsFloatDto.mu.Lock()
 
-	defer nsFloat.mu.Unlock()
+	defer nsFloatDto.mu.Unlock()
 
-	if nsFloat.intElement == nil {
-
-		nsFloat.intElement = new(NumStrIntDto).NewNumStrIntDto()
+	if nsFloatDto.intElement == nil {
+		nsFloatDto.intElement = new(NumStrIntDto).NewNumStrIntDto()
 
 		return new(NumStrIntDto).NewNumStrIntDto()
 	}
 
-	return nsFloat.intElement.CloneNoError()
+	return nsFloatDto.intElement.CloneNoError()
 }
 
-func (nsFloat *NumStrFloatDto) GetNumFractionalDigits() (uint, error) {
+// GetNumFractionalDigits returns the number of fractional digits
+// in the host floating point number.
+//
+// Input Parameters
+// ----------------
+//
+// (no parameters other than the receiver)
+//
+// Return Parameters
+// -----------------
+//
+// uint, error
+// Returns the number of fractional digits on success, or 0 and an
+// error if the receiver is nil or the object is invalid.
+func (nsFloatDto *NumStrFloatDto) GetNumFractionalDigits() (uint, error) {
 
-	if nsFloat == nil {
-		return 0, errors.New("nil NumStrFloatDto")
+	errGenericCfg := new(ePref.ErrorGenericFactory).NewErrorGenericConfig(
+		"numStrFloatDto_0001000.go",
+		"NumStrFloatDto",
+		"GetNumFractionalDigits()")
+
+	if nsFloatDto == nil {
+		return 0, errGenericCfg.GetErrorInputParameterNilPointer(
+			"nsFloat", "", "", "",
+			"Invalid method pointer receiver",
+			"Error: Pointer receiver is 'nil'")
 	}
 
-	nsFloat.mu.Lock()
+	nsFloatDto.mu.Lock()
 
-	defer nsFloat.mu.Unlock()
+	defer nsFloatDto.mu.Unlock()
 
 	var err error
 
-	nsFloat.isValid, err = new(numStrFloatUtil040).isValidNumStrFloatDto(nsFloat)
+	nsFloatDto.isValid, err = new(numStrFloatUtil040).isValidOnErrorNumStrFloatDto(nsFloatDto)
 
 	if err != nil {
-		return 0, err
+		return 0, errGenericCfg.GetErrorFromFunctionCall(
+			"numStrFloatUtil040",
+			"isValidOnErrorNumStrFloatDto()",
+			"",
+			"",
+			err)
 	}
 
-	return nsFloat.fracElement.numFractionalDigits, nil
+	return nsFloatDto.fracElement.numFractionalDigits, nil
 }
 
-func (nsFloat *NumStrFloatDto) GetNumIntegerDigits() (uint, error) {
+// GetNumIntegerDigits returns the number of integer digits in the
+// host floating point number.
+//
+// Input Parameters
+// ----------------
+//
+// (no parameters other than the receiver)
+//
+// Return Parameters
+// -----------------
+//
+// uint, error
+// Returns the number of integer digits on success, or 0 and an
+// error if the receiver is nil or the object is invalid.
+func (nsFloatDto *NumStrFloatDto) GetNumIntegerDigits() (uint, error) {
 
-	if nsFloat == nil {
-		return 0, errors.New("nil NumStrFloatDto")
+	errGenericCfg := new(ePref.ErrorGenericFactory).NewErrorGenericConfig(
+		"numStrFloatDto_0001000.go",
+		"NumStrFloatDto",
+		"GetNumIntegerDigits()")
+
+	if nsFloatDto == nil {
+		return 0, errGenericCfg.GetErrorInputParameterNilPointer(
+			"nsFloat", "", "", "",
+			"Invalid method pointer receiver",
+			"Error: Pointer receiver is 'nil'")
 	}
 
-	nsFloat.mu.Lock()
+	nsFloatDto.mu.Lock()
 
-	defer nsFloat.mu.Unlock()
+	defer nsFloatDto.mu.Unlock()
 
 	var err error
 
-	nsFloat.isValid, err = new(numStrFloatUtil040).isValidNumStrFloatDto(nsFloat)
+	nsFloatDto.isValid, err = new(numStrFloatUtil040).isValidOnErrorNumStrFloatDto(nsFloatDto)
 
 	if err != nil {
-		return 0, err
+		return 0, errGenericCfg.GetErrorFromFunctionCall(
+			"numStrFloatUtil040",
+			"isValidOnErrorNumStrFloatDto()",
+			"",
+			"",
+			err)
 	}
 
-	return nsFloat.intElement.numIntegerDigits, nil
+	return nsFloatDto.intElement.numIntegerDigits, nil
 }
 
-func (nsFloat *NumStrFloatDto) GetNumSign() (numSignType *NumericSignType, err error) {
+// GetNumSign returns the numeric sign of the host floating point
+// number.
+//
+// Input Parameters
+// ----------------
+//
+// (no parameters other than the receiver)
+//
+// Return Parameters
+// -----------------
+//
+// *NumericSignType, error
+// Returns a NumericSignType on success, or an invalid
+// NumericSignType and an error if the receiver is nil or the
+// object is invalid.
+func (nsFloatDto *NumStrFloatDto) GetNumSign() (numSignType *NumericSignType, err error) {
 
-	if nsFloat == nil {
+	errGenericCfg := new(ePref.ErrorGenericFactory).NewErrorGenericConfig(
+		"numStrFloatDto_0001000.go",
+		"NumStrFloatDto",
+		"GetNumSign()")
 
-		return new(NumericSignType), errors.New("nil NumStrFloatDto")
+	if nsFloatDto == nil {
+		return new(NumericSignType), errGenericCfg.GetErrorInputParameterNilPointer(
+			"nsFloat", "", "", "",
+			"Invalid method pointer receiver",
+			"Error: Pointer receiver is 'nil'")
 	}
 
-	nsFloat.mu.Lock()
+	nsFloatDto.mu.Lock()
 
-	defer nsFloat.mu.Unlock()
+	defer nsFloatDto.mu.Unlock()
 
 	numSignType = new(NumericSignType)
 
-	nsFloat.isValid, err = new(numStrFloatUtil040).isValidNumStrFloatDto(nsFloat)
+	nsFloatDto.isValid, err = new(numStrFloatUtil040).isValidOnErrorNumStrFloatDto(nsFloatDto)
 
 	if err != nil {
-		return numSignType, err
+		return numSignType, errGenericCfg.GetErrorFromFunctionCall(
+			"numStrFloatUtil040",
+			"isValidOnErrorNumStrFloatDto()",
+			"",
+			"",
+			err)
 	}
 
-	if nsFloat.numericSign.IsNegative() {
-
+	if nsFloatDto.numericSign.IsNegative() {
 		numSignType.SetNegativeSign()
-
-	} else if nsFloat.numericSign.IsPositive() {
-
+	} else if nsFloatDto.numericSign.IsPositive() {
 		numSignType.SetPositiveSign()
-
 	} else {
-
 		numSignType.SetInvalidNumericSign()
-
 	}
 
 	return numSignType, nil
 }
 
-func (nsFloat *NumStrFloatDto) GetSignedFloatNumStr() (string, error) {
+// GetSignedFloatNumStr returns the signed floating point number as
+// a string.
+//
+// Input Parameters
+// ----------------
+//
+// (no parameters other than the receiver)
+//
+// Return Parameters
+// -----------------
+//
+// string, error
+// Returns the signed number string on success, or an empty string
+// and an error if the receiver is nil or the object is invalid.
+func (nsFloatDto *NumStrFloatDto) GetSignedFloatNumStr() (string, error) {
 
-	if nsFloat == nil {
-		return "", errors.New("error: NumStrFloatDto object is invalid")
+	errGenericCfg := new(ePref.ErrorGenericFactory).NewErrorGenericConfig(
+		"numStrFloatDto_0001000.go",
+		"NumStrFloatDto",
+		"GetSignedFloatNumStr()")
+
+	if nsFloatDto == nil {
+		return "", errGenericCfg.GetErrorInputParameterNilPointer(
+			"nsFloat", "", "", "",
+			"Invalid method pointer receiver",
+			"Error: Pointer receiver is 'nil'")
 	}
 
-	nsFloat.mu.Lock()
+	nsFloatDto.mu.Lock()
 
-	defer nsFloat.mu.Unlock()
+	defer nsFloatDto.mu.Unlock()
 
 	var err error
 
-	nsFloat.isValid, err = new(numStrFloatUtil040).isValidNumStrFloatDto(nsFloat)
+	nsFloatDto.isValid, err = new(numStrFloatUtil040).isValidOnErrorNumStrFloatDto(nsFloatDto)
 
 	if err != nil {
-		return "", err
+		return "", errGenericCfg.GetErrorFromFunctionCall(
+			"numStrFloatUtil040",
+			"isValidOnErrorNumStrFloatDto()",
+			"",
+			"",
+			err)
 	}
 
-	baseStr := string(nsFloat.intElement.intDigitsAbsValueRunes) +
-		string(nsFloat.fracElement.decimalSeparatorRunes) +
-		string(nsFloat.fracElement.fracDigitsAbsValueRunes)
+	baseStr := string(nsFloatDto.intElement.intDigitsAbsValueRunes) +
+		string(nsFloatDto.fracElement.decimalSeparatorRunes) +
+		string(nsFloatDto.fracElement.fracDigitsAbsValueRunes)
 
-	if nsFloat.numericSign.IsNegative() {
+	if nsFloatDto.numericSign.IsNegative() {
 		return "-" + baseStr, nil
 	}
 
 	return baseStr, nil
 }
 
-func (nsFloat *NumStrFloatDto) GetThousandsSeparatorStr() (string, error) {
+// GetThousandsSeparatorStr returns the thousands separator of the
+// host floating point number as a string.
+//
+// Input Parameters
+// ----------------
+//
+// (no parameters other than the receiver)
+//
+// Return Parameters
+// -----------------
+//
+// string, error
+// Returns the thousands separator string on success, or an empty
+// string and an error if the receiver is nil or the object is
+// invalid.
+func (nsFloatDto *NumStrFloatDto) GetThousandsSeparatorStr() (string, error) {
 
-	if nsFloat == nil {
-		return "", errors.New("error: NumStrFloatDto object is invalid")
+	errGenericCfg := new(ePref.ErrorGenericFactory).NewErrorGenericConfig(
+		"numStrFloatDto_0001000.go",
+		"NumStrFloatDto",
+		"GetThousandsSeparatorStr()")
+
+	if nsFloatDto == nil {
+		return "", errGenericCfg.GetErrorInputParameterNilPointer(
+			"nsFloat", "", "", "",
+			"Invalid method pointer receiver",
+			"Error: Pointer receiver is 'nil'")
 	}
 
-	nsFloat.mu.Lock()
+	nsFloatDto.mu.Lock()
 
-	defer nsFloat.mu.Unlock()
+	defer nsFloatDto.mu.Unlock()
 
 	var err error
 
-	nsFloat.isValid, err = new(numStrFloatUtil040).isValidNumStrFloatDto(nsFloat)
+	nsFloatDto.isValid, err = new(numStrFloatUtil040).isValidOnErrorNumStrFloatDto(nsFloatDto)
 
 	if err != nil {
-		return "", err
+		return "", errGenericCfg.GetErrorFromFunctionCall(
+			"numStrFloatUtil040",
+			"isValidOnErrorNumStrFloatDto()",
+			"",
+			"",
+			err)
 	}
 
-	if nsFloat.intElement == nil {
-		nsFloat.intElement = new(NumStrIntDto).NewNumStrIntDto()
+	if nsFloatDto.intElement == nil {
+		nsFloatDto.intElement = new(NumStrIntDto).NewNumStrIntDto()
 	}
 
-	return string(nsFloat.intElement.thousandsSeparatorRunes), nil
+	return string(nsFloatDto.intElement.thousandsSeparatorRunes), nil
 }
 
-func (nsFloat *NumStrFloatDto) IsValid() (bool, error) {
+// IsValidNoError reports whether the host NumStrFloatDto object
+// is in a valid state.
+//
+// If the host NumStrFloatDto object evaluates as 'valid', it is:
+//
+//   - Properly initialized
+//
+//   - Carrying a valid 'intElement' (NumStrIntDto) member object
+//
+//   - Carrying a valid 'fracElement' (NumStrFracDto) member object
+//
+// The method acquires the host mutex for the duration of the call
+// so concurrent readers and writers of the host never observe a
+// partially-updated state.
+//
+// This method is safe to call on a nil pointer receiver.  In that
+// case, a boolean value of 'false' is returned.
+//
+// # Input Parameters
+//
+// None.
+//
+// # Return Parameters
+//
+// bool
+// Returns 'true' if the host object passes validation; otherwise
+// 'false'.
+func (nsFloatDto *NumStrFloatDto) IsValidNoError() bool {
 
-	if nsFloat == nil {
-		return false, errors.New("error: NumStrFloatDto object is invalid")
+	if nsFloatDto == nil {
+		return false
 	}
 
-	nsFloat.mu.Lock()
+	nsFloatDto.mu.Lock()
 
-	defer nsFloat.mu.Unlock()
+	defer nsFloatDto.mu.Unlock()
+
+	isValid, err := new(numStrFloatUtil040).isValidOnErrorNumStrFloatDto(nsFloatDto)
+
+	if err != nil || !isValid {
+		return false
+	}
+
+	return true
+}
+
+// IsValidOnError reports whether the host NumStrFloatDto object
+// is in a valid state.  This method differs from method
+// IsValidNoError() in that this method returns a boolean value of
+// 'false' plus an error identifying the defect which triggered
+// the invalid status.
+//
+// The host NumStrFloatDto object is judged 'valid' when it is:
+//
+//   - Properly initialized
+//
+//   - Carrying a valid 'intElement' (NumStrIntDto) member object
+//
+//   - Carrying a valid 'fracElement' (NumStrFracDto) member object
+//
+// The method acquires the host mutex for the duration of the call
+// so concurrent readers and writers of the host never observe a
+// partially-updated state.
+//
+// This method is safe to call on a nil pointer receiver.  In that
+// case, a boolean value of 'false' plus a non-nil error is
+// returned.
+//
+// # Input Parameters
+//
+// None.
+//
+// # Return Parameters
+//
+// bool
+// Returns 'true' if the host object passes validation; otherwise
+// 'false'.
+//
+// error
+// If the host object evaluates as 'invalid', this return parameter
+// contains an error message identifying the underlying defect.
+// Otherwise, this return parameter is set to 'nil'.
+func (nsFloatDto *NumStrFloatDto) IsValidOnError() (bool, error) {
+
+	errGenericCfg := new(ePref.ErrorGenericFactory).NewErrorGenericConfig(
+		"numStrFloatDto_0001000.go",
+		"NumStrFloatDto",
+		"IsValidOnError()")
+
+	if nsFloatDto == nil {
+		return false, errGenericCfg.GetErrorInputParameterNilPointer(
+			"nsFloat", "", "", "",
+			"Invalid method pointer receiver",
+			"Error: Pointer receiver is 'nil'")
+	}
+
+	nsFloatDto.mu.Lock()
+
+	defer nsFloatDto.mu.Unlock()
+
+	return new(numStrFloatUtil040).isValidOnErrorNumStrFloatDto(nsFloatDto)
+}
+
+// ValueIsZero reports whether the host floating point number is
+// zero.
+//
+// Input Parameters
+// ----------------
+//
+// (no parameters other than the receiver)
+//
+// Return Parameters
+// -----------------
+//
+// bool, error
+// Returns 'true' if the value is zero; otherwise 'false'.  Returns
+// 'false' and an error if the receiver is nil or the object is
+// invalid.
+func (nsFloatDto *NumStrFloatDto) ValueIsZero() (bool, error) {
+
+	errGenericCfg := new(ePref.ErrorGenericFactory).NewErrorGenericConfig(
+		"numStrFloatDto_0001000.go",
+		"NumStrFloatDto",
+		"ValueIsZero()")
+
+	if nsFloatDto == nil {
+		return false, errGenericCfg.GetErrorInputParameterNilPointer(
+			"nsFloat", "", "", "",
+			"Invalid method pointer receiver",
+			"Error: Pointer receiver is 'nil'")
+	}
+
+	nsFloatDto.mu.Lock()
+
+	defer nsFloatDto.mu.Unlock()
 
 	var err error
 
-	nsFloat.isValid, err = new(numStrFloatUtil040).isValidNumStrFloatDto(nsFloat)
-
-	return nsFloat.isValid, err
-}
-
-func (nsFloat *NumStrFloatDto) ValueIsZero() (bool, error) {
-
-	if nsFloat == nil {
-		return false, errors.New("nil NumStrFloatDto")
-	}
-
-	nsFloat.mu.Lock()
-
-	defer nsFloat.mu.Unlock()
-
-	var err error
-
-	nsFloat.isValid, err = new(numStrFloatUtil040).isValidNumStrFloatDto(nsFloat)
+	nsFloatDto.isValid, err = new(numStrFloatUtil040).isValidOnErrorNumStrFloatDto(nsFloatDto)
 
 	if err != nil {
-		return false, err
+		return false, errGenericCfg.GetErrorFromFunctionCall(
+			"numStrFloatUtil040",
+			"isValidOnErrorNumStrFloatDto()",
+			"",
+			"",
+			err)
 	}
 
-	return nsFloat.valueIsZero, nil
+	return nsFloatDto.valueIsZero, nil
 }
 
-func (nsFloat *NumStrFloatDto) ValueIsPlusOne() (bool, error) {
+// ValueIsPlusOne reports whether the host floating point number is
+// plus one.
+//
+// Input Parameters
+// ----------------
+//
+// (no parameters other than the receiver)
+//
+// Return Parameters
+// -----------------
+//
+// bool, error
+// Returns 'true' if the value is plus one; otherwise 'false'.
+// Returns 'false' and an error if the receiver is nil or the
+// object is invalid.
+func (nsFloatDto *NumStrFloatDto) ValueIsPlusOne() (bool, error) {
 
-	if nsFloat == nil {
-		return false, errors.New("nil NumStrFloatDto")
+	errGenericCfg := new(ePref.ErrorGenericFactory).NewErrorGenericConfig(
+		"numStrFloatDto_0001000.go",
+		"NumStrFloatDto",
+		"ValueIsPlusOne()")
+
+	if nsFloatDto == nil {
+		return false, errGenericCfg.GetErrorInputParameterNilPointer(
+			"nsFloat", "", "", "",
+			"Invalid method pointer receiver",
+			"Error: Pointer receiver is 'nil'")
 	}
 
-	nsFloat.mu.Lock()
+	nsFloatDto.mu.Lock()
 
-	defer nsFloat.mu.Unlock()
+	defer nsFloatDto.mu.Unlock()
 
 	var err error
 
-	nsFloat.isValid, err = new(numStrFloatUtil040).isValidNumStrFloatDto(nsFloat)
+	nsFloatDto.isValid, err = new(numStrFloatUtil040).isValidOnErrorNumStrFloatDto(nsFloatDto)
 
 	if err != nil {
-		return false, err
+		return false, errGenericCfg.GetErrorFromFunctionCall(
+			"numStrFloatUtil040",
+			"isValidOnErrorNumStrFloatDto()",
+			"",
+			"",
+			err)
 	}
 
-	return nsFloat.valueIsPlusOne, nil
+	return nsFloatDto.valueIsPlusOne, nil
 }
 
-func (nsFloat *NumStrFloatDto) ValueIsMinusOne() (bool, error) {
+// ValueIsMinusOne reports whether the host floating point number is
+// minus one.
+//
+// Input Parameters
+// ----------------
+//
+// (no parameters other than the receiver)
+//
+// Return Parameters
+// -----------------
+//
+// bool, error
+// Returns 'true' if the value is minus one; otherwise 'false'.
+// Returns 'false' and an error if the receiver is nil or the
+// object is invalid.
+func (nsFloatDto *NumStrFloatDto) ValueIsMinusOne() (bool, error) {
 
-	if nsFloat == nil {
-		return false, errors.New("nil NumStrFloatDto")
+	errGenericCfg := new(ePref.ErrorGenericFactory).NewErrorGenericConfig(
+		"numStrFloatDto_0001000.go",
+		"NumStrFloatDto",
+		"ValueIsMinusOne()")
+
+	if nsFloatDto == nil {
+		return false, errGenericCfg.GetErrorInputParameterNilPointer(
+			"nsFloat", "", "", "",
+			"Invalid method pointer receiver",
+			"Error: Pointer receiver is 'nil'")
 	}
 
-	nsFloat.mu.Lock()
+	nsFloatDto.mu.Lock()
 
-	defer nsFloat.mu.Unlock()
+	defer nsFloatDto.mu.Unlock()
 
 	var err error
 
-	nsFloat.isValid, err = new(numStrFloatUtil040).isValidNumStrFloatDto(nsFloat)
+	nsFloatDto.isValid, err = new(numStrFloatUtil040).isValidOnErrorNumStrFloatDto(nsFloatDto)
 
 	if err != nil {
-		return false, err
+		return false, errGenericCfg.GetErrorFromFunctionCall(
+			"numStrFloatUtil040",
+			"isValidOnErrorNumStrFloatDto()",
+			"",
+			"",
+			err)
 	}
 
-	return nsFloat.valueIsMinusOne, nil
+	return nsFloatDto.valueIsMinusOne, nil
 }
 
-func (nsFloat *NumStrFloatDto) HasLeadingMinusSign() (bool, error) {
+// HasLeadingMinusSign reports whether the host floating point
+// number has a leading minus sign.
+//
+// Input Parameters
+// ----------------
+//
+// (no parameters other than the receiver)
+//
+// Return Parameters
+// -----------------
+//
+// bool, error
+// Returns 'true' if the number has a leading minus sign; otherwise
+// 'false'.  Returns 'false' and an error if the receiver is nil or
+// the object is invalid.
+func (nsFloatDto *NumStrFloatDto) HasLeadingMinusSign() (bool, error) {
 
-	if nsFloat == nil {
-		return false, errors.New("nil NumStrFloatDto")
+	errGenericCfg := new(ePref.ErrorGenericFactory).NewErrorGenericConfig(
+		"numStrFloatDto_0001000.go",
+		"NumStrFloatDto",
+		"HasLeadingMinusSign()")
+
+	if nsFloatDto == nil {
+		return false, errGenericCfg.GetErrorInputParameterNilPointer(
+			"nsFloat", "", "", "",
+			"Invalid method pointer receiver",
+			"Error: Pointer receiver is 'nil'")
 	}
 
-	nsFloat.mu.Lock()
+	nsFloatDto.mu.Lock()
 
-	defer nsFloat.mu.Unlock()
+	defer nsFloatDto.mu.Unlock()
 
 	var err error
 
-	nsFloat.isValid, err = new(numStrFloatUtil040).isValidNumStrFloatDto(nsFloat)
+	nsFloatDto.isValid, err = new(numStrFloatUtil040).isValidOnErrorNumStrFloatDto(nsFloatDto)
 
 	if err != nil {
-		return false, err
+		return false, errGenericCfg.GetErrorFromFunctionCall(
+			"numStrFloatUtil040",
+			"isValidOnErrorNumStrFloatDto()",
+			"",
+			"",
+			err)
 	}
 
-	return nsFloat.hasLeadingMinusSign, nil
+	return nsFloatDto.hasLeadingMinusSign, nil
 }
 
-func (nsFloat *NumStrFloatDto) LeadingAndTrailingParenSigns() (bool, error) {
+// LeadingAndTrailingParenSigns reports whether the host floating
+// point number has both leading and trailing parenthesis signs.
+//
+// Input Parameters
+// ----------------
+//
+// (no parameters other than the receiver)
+//
+// Return Parameters
+// -----------------
+//
+// bool, error
+// Returns 'true' if the number has both parenthesis signs;
+// otherwise 'false'.  Returns 'false' and an error if the receiver
+// is nil or the object is invalid.
+func (nsFloatDto *NumStrFloatDto) LeadingAndTrailingParenSigns() (bool, error) {
 
-	if nsFloat == nil {
-		return false, errors.New("nil NumStrFloatDto")
+	errGenericCfg := new(ePref.ErrorGenericFactory).NewErrorGenericConfig(
+		"numStrFloatDto_0001000.go",
+		"NumStrFloatDto",
+		"LeadingAndTrailingParenSigns()")
+
+	if nsFloatDto == nil {
+		return false, errGenericCfg.GetErrorInputParameterNilPointer(
+			"nsFloat", "", "", "",
+			"Invalid method pointer receiver",
+			"Error: Pointer receiver is 'nil'")
 	}
 
-	nsFloat.mu.Lock()
+	nsFloatDto.mu.Lock()
 
-	defer nsFloat.mu.Unlock()
+	defer nsFloatDto.mu.Unlock()
 
 	var err error
 
-	nsFloat.isValid, err = new(numStrFloatUtil040).isValidNumStrFloatDto(nsFloat)
+	nsFloatDto.isValid, err = new(numStrFloatUtil040).isValidOnErrorNumStrFloatDto(nsFloatDto)
 
 	if err != nil {
-		return false, err
+		return false, errGenericCfg.GetErrorFromFunctionCall(
+			"numStrFloatUtil040",
+			"isValidOnErrorNumStrFloatDto()",
+			"",
+			"",
+			err)
 	}
 
-	return nsFloat.hasLeadingAndTrailingParenSigns, nil
+	return nsFloatDto.hasLeadingAndTrailingParenSigns, nil
 }
 
-func (nsFloat *NumStrFloatDto) IsNegativeValue() (bool, error) {
+// IsNegativeValue reports whether the host floating point number is
+// negative.
+//
+// Input Parameters
+// ----------------
+//
+// (no parameters other than the receiver)
+//
+// Return Parameters
+// -----------------
+//
+// bool, error
+// Returns 'true' if the value is negative; otherwise 'false'.
+// Returns 'false' and an error if the receiver is nil or the
+// object is invalid.
+func (nsFloatDto *NumStrFloatDto) IsNegativeValue() (bool, error) {
 
-	if nsFloat == nil {
-		return false, errors.New("nil NumStrFloatDto")
+	errGenericCfg := new(ePref.ErrorGenericFactory).NewErrorGenericConfig(
+		"numStrFloatDto_0001000.go",
+		"NumStrFloatDto",
+		"IsNegativeValue()")
+
+	if nsFloatDto == nil {
+		return false, errGenericCfg.GetErrorInputParameterNilPointer(
+			"nsFloat", "", "", "",
+			"Invalid method pointer receiver",
+			"Error: Pointer receiver is 'nil'")
 	}
 
-	nsFloat.mu.Lock()
+	nsFloatDto.mu.Lock()
 
-	defer nsFloat.mu.Unlock()
+	defer nsFloatDto.mu.Unlock()
 
 	var err error
 
-	nsFloat.isValid, err = new(numStrFloatUtil040).isValidNumStrFloatDto(nsFloat)
+	nsFloatDto.isValid, err = new(numStrFloatUtil040).isValidOnErrorNumStrFloatDto(nsFloatDto)
 
 	if err != nil {
-		return false, err
+		return false, errGenericCfg.GetErrorFromFunctionCall(
+			"numStrFloatUtil040",
+			"isValidOnErrorNumStrFloatDto()",
+			"",
+			"",
+			err)
 	}
 
-	return nsFloat.numericSign.IsNegative(), nil
+	return nsFloatDto.numericSign.IsNegative(), nil
 }
 
-func (nsFloat *NumStrFloatDto) NewNumStrFloatDto() *NumStrFloatDto {
+// NewFromNumStr receives a number string containing a floating point
+// value and returns a new and fully formatted instance of
+// NumStrFloatDto.
+//
+// # Input Parameters
+//
+// numStrFloat
+// The number string which will be parsed to extract integer and
+// fractional numeric digits used to construct a floating point
+// numerical value.
+//
+// decimalSeparatorStr string
+// The decimal separator character or characters used to separate
+// integer digits from fractional digits in a floating point number
+// string. The USA decimal separator is the period or decimal point
+// ('.').
+//
+// thousandsSeparator string
+// The character or characters used to separate thousands in
+// formatted text output or displays. The USA thousands separator is
+// the comma (',').
+//
+// # Return Parameters
+//
+// *NumStrFloatDto
+// If this method completes successfully, this returned parameter will
+// contain a pointer to a valid NumStrFloatDto containing the numerical
+// floating point value represented by input parameter numStrFloat.
+//
+// error
+// Returns 'nil' on success.  Returns a non-nil error if the
+// receiver is nil or the underlying conversion operation fails.
+func (nsFloatDto *NumStrFloatDto) NewFromNumStr(
+	numStrFloat string,
+	decimalSeparatorStr string,
+	thousandsSeparator string) (*NumStrFloatDto, error) {
+
+	errGenericCfg := new(ePref.ErrorGenericFactory).NewErrorGenericConfig(
+		"numStrFloatDto_0001000.go",
+		"NumStrFloatDto",
+		"SetNumStrFloat()")
 
 	newNumStrFloatDto := new(NumStrFloatDto)
 
-	_ = new(numStrFloatUtil060).setInvalid(newNumStrFloatDto)
+	if nsFloatDto == nil {
+		return newNumStrFloatDto, errGenericCfg.GetErrorInputParameterNilPointer(
+			"nsFloat", "", "", "",
+			"Invalid method pointer receiver",
+			"Error: Pointer receiver is 'nil'")
+	}
+
+	nsFloatDto.mu.Lock()
+
+	defer nsFloatDto.mu.Unlock()
+
+	err := new(numStrFloatUtil030).setNumStrFloat(newNumStrFloatDto, numStrFloat, decimalSeparatorStr, thousandsSeparator)
+
+	if err != nil {
+
+		return newNumStrFloatDto, errGenericCfg.GetErrorFromFunctionCall(
+			"numStrFloatUtil030",
+			"NewFromNumStr()",
+			fmt.Sprintf("numStrFloat = %s", numStrFloat),
+			"",
+			err)
+	}
+
+	return newNumStrFloatDto, nil
+}
+
+// NewNumStrFloatDto creates and returns a pointer to a newly
+// allocated NumStrFloatDto object initialized to an invalid state.
+//
+// A nil pointer receiver guard is not present and not required by
+// this method.
+//
+// # Input Parameters
+//
+// None.
+//
+// # Return Parameters
+//
+// *NumStrFloatDto
+// Returns a pointer to a newly allocated NumStrFloatDto object in
+// a valid state with a zero value.
+func (nsFloatDto *NumStrFloatDto) NewNumStrFloatDto() *NumStrFloatDto {
+
+	newNumStrFloatDto := new(NumStrFloatDto)
+
+	new(numStrFloatUtil100).setValidAndZeroNumStrFloatDto(newNumStrFloatDto)
 
 	return newNumStrFloatDto
 }
 
-func (nsFloat *NumStrFloatDto) NormalizeRawNumStrWithReqFracDigits(rawNumStr string, decimalSeparatorStr string, requiredFracDigits uint) (string, *NumericSignType, error) {
+// NormalizeRawNumStrWithReqFracDigits normalizes a raw floating
+// point number string, ensuring the fractional component contains
+// at least the required number of fractional digits.
+//
+// Input Parameters
+// ----------------
+//
+// rawNumStr string
+// The raw floating point number string to normalize.
+//
+// decimalSeparatorStr string
+// The decimal separator character sequence used to split
+// 'rawNumStr' into its integer and fractional components.
+//
+// requiredFracDigits uint
+// The minimum number of fractional digits required in the
+// normalized output.
+//
+// Return Parameters
+// -----------------
+//
+// string, *NumericSignType, error
+// Returns the normalized number string, the numeric sign, and a
+// non-nil error if the receiver is nil or an operation fails.
+func (nsFloatDto *NumStrFloatDto) NormalizeRawNumStrWithReqFracDigits(
+	rawNumStr string,
+	decimalSeparatorStr string,
+	thousandsSeparatorStr string,
+	requiredFracDigits uint) (string, *NumericSignType, error) {
 
-	if nsFloat == nil {
-		return "", new(NumericSignType), errors.New("nil NumStrFloatDto")
+	errGenericCfg := new(ePref.ErrorGenericFactory).NewErrorGenericConfig(
+		"numStrFloatDto_0001000.go",
+		"NumStrFloatDto",
+		"NormalizeRawNumStrWithReqFracDigits()")
+
+	if nsFloatDto == nil {
+		return "", new(NumericSignType), errGenericCfg.GetErrorInputParameterNilPointer(
+			"nsFloat", "", "", "",
+			"Invalid method pointer receiver",
+			"Error: Pointer receiver is 'nil'")
 	}
 
-	nsFloat.mu.Lock()
+	nsFloatDto.mu.Lock()
 
-	defer nsFloat.mu.Unlock()
+	defer nsFloatDto.mu.Unlock()
 
-	return new(numStrFloatUtil020).normalizeRawNumStrWithReqFracDigits(rawNumStr, decimalSeparatorStr, requiredFracDigits)
+	return new(numStrFloatUtil020).normalizeRawNumStrWithReqFracDigits(rawNumStr, decimalSeparatorStr, thousandsSeparatorStr, requiredFracDigits)
 }
 
-func (nsFloat *NumStrFloatDto) NormalizeSetNumStrFloatDto(rawNumStr string, decimalSeparatorStr string, requiredFracDigits uint) error {
+// NormalizeSetNumStrFloatDto normalizes a raw floating point number
+// string and stores the result on the host.
+//
+// Input Parameters
+// ----------------
+//
+// rawNumStr string
+// The raw floating point number string to normalize.
+//
+// decimalSeparatorStr string
+// The decimal separator character sequence used to split
+// 'rawNumStr' into its integer and fractional components.
+//
+// requiredFracDigits uint
+// The minimum number of fractional digits required in the
+// normalized output.
+//
+// Return Parameters
+// -----------------
+//
+// error
+// Returns 'nil' on success.  Returns a non-nil error if the
+// receiver is nil, the input is invalid, or the underlying set
+// operation fails.
+func (nsFloatDto *NumStrFloatDto) NormalizeSetNumStrFloatDto(
+	rawNumStr string,
+	decimalSeparatorStr string,
+	thousandsSeparatorStr string,
+	requiredFracDigits uint) error {
 
-	if nsFloat == nil {
-		return errors.New("nil NumStrFloatDto")
+	errGenericCfg := new(ePref.ErrorGenericFactory).NewErrorGenericConfig(
+		"numStrFloatDto_0001000.go",
+		"NumStrFloatDto",
+		"NormalizeSetNumStrFloatDto()")
+
+	if nsFloatDto == nil {
+		return errGenericCfg.GetErrorInputParameterNilPointer(
+			"nsFloat", "", "", "",
+			"Invalid method pointer receiver",
+			"Error: Pointer receiver is 'nil'")
 	}
 
-	nsFloat.mu.Lock()
+	nsFloatDto.mu.Lock()
 
-	defer nsFloat.mu.Unlock()
+	defer nsFloatDto.mu.Unlock()
 
-	baseNumStr, numSignType, err := new(numStrFloatUtil020).normalizeRawNumStrWithReqFracDigits(rawNumStr, decimalSeparatorStr, requiredFracDigits)
+	baseNumStr, numSignType, err := new(numStrFloatUtil020).normalizeRawNumStrWithReqFracDigits(rawNumStr, decimalSeparatorStr, thousandsSeparatorStr, requiredFracDigits)
 
 	if err != nil {
-
-		return fmt.Errorf("NumStrFloatDto.NormalizeSetNumStrFloatDto()\n"+
-			"Error returned while normalizing input parameter 'rawNumStr'\n"+
-			"'rawNumStr' = %s\n"+
-			"Error: %s", rawNumStr, err.Error())
-
+		return errGenericCfg.GetErrorFromFunctionCall(
+			"numStrFloatUtil020",
+			"normalizeRawNumStrWithReqFracDigits()",
+			"",
+			"",
+			err)
 	}
 
 	if numSignType == nil {
-		return errors.New("NumStrFloatDto.NormalizeSetNumStrFloatDto()\n" +
-			"Returned a nil NumericSignType")
+		return errGenericCfg.GetErrorNativeToFunction(
+			"numSignType", "", "", "",
+			"Returned nil NumericSignType",
+			"Error: Returned a nil NumericSignType")
 	}
 
 	if numSignType.IsNegative() {
 		baseNumStr = "-" + baseNumStr
 	}
 
-	return new(numStrFloatUtil030).setNumStrFloat(nsFloat, baseNumStr, decimalSeparatorStr)
-}
+	err = new(numStrFloatUtil030).setNumStrFloat(nsFloatDto, baseNumStr, decimalSeparatorStr, thousandsSeparatorStr)
 
-func (nsFloat *NumStrFloatDto) NumIntegerDigits() (uint, error) {
-
-	if nsFloat == nil {
-		return 0, errors.New("nil NumStrFloatDto")
+	if err != nil {
+		return errGenericCfg.GetErrorFromFunctionCall(
+			"numStrFloatUtil030",
+			"setNumStrFloat()",
+			"",
+			"",
+			err)
 	}
 
-	nsFloat.mu.Lock()
+	return nil
+}
 
-	defer nsFloat.mu.Unlock()
+// NumIntegerDigits returns the number of integer digits in the
+// host floating point number.
+//
+// Input Parameters
+// ----------------
+//
+// (no parameters other than the receiver)
+//
+// Return Parameters
+// -----------------
+//
+// uint, error
+// Returns the number of integer digits on success, or 0 and an
+// error if the receiver is nil or the object is invalid.
+func (nsFloatDto *NumStrFloatDto) NumIntegerDigits() (uint, error) {
+
+	errGenericCfg := new(ePref.ErrorGenericFactory).NewErrorGenericConfig(
+		"numStrFloatDto_0001000.go",
+		"NumStrFloatDto",
+		"NumIntegerDigits()")
+
+	if nsFloatDto == nil {
+		return 0, errGenericCfg.GetErrorInputParameterNilPointer(
+			"nsFloat", "", "", "",
+			"Invalid method pointer receiver",
+			"Error: Pointer receiver is 'nil'")
+	}
+
+	nsFloatDto.mu.Lock()
+
+	defer nsFloatDto.mu.Unlock()
 
 	var err error
 
-	nsFloat.isValid, err = new(numStrFloatUtil040).isValidNumStrFloatDto(nsFloat)
+	nsFloatDto.isValid, err = new(numStrFloatUtil040).isValidOnErrorNumStrFloatDto(nsFloatDto)
 
 	if err != nil {
-		return 0, err
+		return 0, errGenericCfg.GetErrorFromFunctionCall(
+			"numStrFloatUtil040",
+			"isValidOnErrorNumStrFloatDto()",
+			"",
+			"",
+			err)
 	}
 
-	return nsFloat.intElement.numIntegerDigits, nil
+	return nsFloatDto.intElement.numIntegerDigits, nil
 }
 
-func (nsFloat *NumStrFloatDto) SetDecimalSeparator(decimalSeparatorStr string) error {
+// SetDecimalSeparator sets the decimal separator for the host
+// floating point number.
+//
+// Input Parameters
+// ----------------
+//
+// decimalSeparatorStr string
+// The decimal separator string.
+//
+// Return Parameters
+// -----------------
+//
+// error
+// Returns 'nil' on success.  Returns a non-nil error if the
+// receiver is nil, the separator string is empty, or the
+// underlying set operation fails.
+func (nsFloatDto *NumStrFloatDto) SetDecimalSeparator(decimalSeparatorStr string) error {
 
-	if nsFloat == nil {
-		return errors.New("nil NumStrFloatDto")
+	errGenericCfg := new(ePref.ErrorGenericFactory).NewErrorGenericConfig(
+		"numStrFloatDto_0001000.go",
+		"NumStrFloatDto",
+		"SetDecimalSeparator()")
+
+	if nsFloatDto == nil {
+		return errGenericCfg.GetErrorInputParameterNilPointer(
+			"nsFloat", "", "", "",
+			"Invalid method pointer receiver",
+			"Error: Pointer receiver is 'nil'")
 	}
 
-	nsFloat.mu.Lock()
+	nsFloatDto.mu.Lock()
 
-	defer nsFloat.mu.Unlock()
+	defer nsFloatDto.mu.Unlock()
 
 	if decimalSeparatorStr == "" {
-		return errors.New("NumStrFloatDto.SetDecimalSeparator()\n" +
-			"Input parameter 'decimalSeparatorStr' is an empty string\n")
+		return errGenericCfg.GetErrorInputParameterOutOfRange(
+			"decimalSeparatorStr", "", "", "",
+			"Invalid method input parameter",
+			"Error: Input parameter 'decimalSeparatorStr' is an empty string")
 	}
 
-	if nsFloat.fracElement == nil {
-		nsFloat.fracElement = new(NumStrFracDto).NewNumStrFracDto()
+	if nsFloatDto.fracElement == nil {
+		nsFloatDto.fracElement = new(NumStrFracDto).NewNumStrFracDto()
 	}
 
-	return nsFloat.fracElement.SetDecimalSeparatorStr(decimalSeparatorStr)
+	err := nsFloatDto.fracElement.SetDecimalSeparatorStr(decimalSeparatorStr)
+
+	if err != nil {
+		return errGenericCfg.GetErrorFromFunctionCall(
+			"NumStrFracDto",
+			"SetDecimalSeparatorStr()",
+			"",
+			"",
+			err)
+	}
+
+	return nil
 }
 
-func (nsFloat *NumStrFloatDto) SetFractionalPart(fractionalPart *NumStrFracDto) error {
+// SetFractionalPart sets the host's fractional element.
+//
+// Input Parameters
+// ----------------
+//
+// fractionalPart *NumStrFracDto
+// The fractional element to assign to the host.
+//
+// Return Parameters
+// -----------------
+//
+// error
+// Returns 'nil' on success.  Returns a non-nil error if the
+// receiver is nil, the fractional part is nil, or the
+// post-assignment validation fails.
+func (nsFloatDto *NumStrFloatDto) SetFractionalPart(fractionalPart *NumStrFracDto) error {
 
-	if nsFloat == nil {
-		return errors.New("nil NumStrFloatDto")
+	errGenericCfg := new(ePref.ErrorGenericFactory).NewErrorGenericConfig(
+		"numStrFloatDto_0001000.go",
+		"NumStrFloatDto",
+		"SetFractionalPart()")
+
+	if nsFloatDto == nil {
+		return errGenericCfg.GetErrorInputParameterNilPointer(
+			"nsFloat", "", "", "",
+			"Invalid method pointer receiver",
+			"Error: Pointer receiver is 'nil'")
 	}
 
-	nsFloat.mu.Lock()
+	nsFloatDto.mu.Lock()
 
-	defer nsFloat.mu.Unlock()
+	defer nsFloatDto.mu.Unlock()
 
 	if fractionalPart == nil {
-		return errors.New("error: fractionalPart object is invalid")
+		return errGenericCfg.GetErrorInputParameterNilPointer(
+			"fractionalPart", "", "", "",
+			"Invalid method input parameter",
+			"Error: Input parameter 'fractionalPart' is a nil pointer")
 	}
 
 	isValid, err := fractionalPart.IsValidOnError()
 
 	if !isValid {
-		return fmt.Errorf("error: fractionalPart object is invalid\n"+
-			"fractionalPart Error: %s\n", err)
+		return errGenericCfg.GetErrorFromFunctionCall(
+			"NumStrFracDto",
+			"IsValidOnError()",
+			"Fractional part is invalid",
+			"",
+			err)
 	}
 
-	nsFloat.fracElement = fractionalPart
+	nsFloatDto.fracElement = fractionalPart
 
-	if nsFloat.intElement != nil {
+	if nsFloatDto.intElement != nil {
+		nsFloatDto.isValid, err = new(numStrFloatUtil040).isValidOnErrorNumStrFloatDto(nsFloatDto)
 
-		nsFloat.isValid, _ = new(numStrFloatUtil040).isValidNumStrFloatDto(nsFloat)
-
+		if err != nil {
+			return errGenericCfg.GetErrorFromFunctionCall(
+				"numStrFloatUtil040",
+				"isValidOnErrorNumStrFloatDto()",
+				"",
+				"",
+				err)
+		}
 	}
 
 	return nil
 }
 
-func (nsFloat *NumStrFloatDto) SetIntegerPart(integerPart *NumStrIntDto) error {
+// SetIntegerPart sets the host's integer element.
+//
+// Input Parameters
+// ----------------
+//
+// integerPart *NumStrIntDto
+// The integer element to assign to the host.
+//
+// Return Parameters
+// -----------------
+//
+// error
+// Returns 'nil' on success.  Returns a non-nil error if the
+// receiver is nil, the integer part is nil, or the
+// post-assignment validation fails.
+func (nsFloatDto *NumStrFloatDto) SetIntegerPart(integerPart *NumStrIntDto) error {
 
-	if nsFloat == nil {
-		return errors.New("nil NumStrFloatDto")
+	errGenericCfg := new(ePref.ErrorGenericFactory).NewErrorGenericConfig(
+		"numStrFloatDto_0001000.go",
+		"NumStrFloatDto",
+		"SetIntegerPart()")
+
+	if nsFloatDto == nil {
+		return errGenericCfg.GetErrorInputParameterNilPointer(
+			"nsFloat", "", "", "",
+			"Invalid method pointer receiver",
+			"Error: Pointer receiver is 'nil'")
 	}
 
-	nsFloat.mu.Lock()
+	nsFloatDto.mu.Lock()
 
-	defer nsFloat.mu.Unlock()
+	defer nsFloatDto.mu.Unlock()
 
 	if integerPart == nil {
-		return errors.New("error: integerPart	 object is invalid")
+		return errGenericCfg.GetErrorInputParameterNilPointer(
+			"integerPart", "", "", "",
+			"Invalid method input parameter",
+			"Error: Input parameter 'integerPart' is a nil pointer")
 	}
 
 	isValid, err := integerPart.IsValidOnError()
 
 	if !isValid {
-		return fmt.Errorf("error: integerPart object is invalid\n"+
-			"integerPart Error: %s\n", err)
+		return errGenericCfg.GetErrorFromFunctionCall(
+			"NumStrIntDto",
+			"IsValidOnError()",
+			"Integer part is invalid",
+			"",
+			err)
 	}
 
-	nsFloat.intElement = integerPart
+	nsFloatDto.intElement = integerPart
 
-	if nsFloat.fracElement != nil {
+	if nsFloatDto.fracElement != nil {
+		nsFloatDto.isValid, err = new(numStrFloatUtil040).isValidOnErrorNumStrFloatDto(nsFloatDto)
 
-		nsFloat.isValid, _ = new(numStrFloatUtil040).isValidNumStrFloatDto(nsFloat)
-
+		if err != nil {
+			return errGenericCfg.GetErrorFromFunctionCall(
+				"numStrFloatUtil040",
+				"isValidOnErrorNumStrFloatDto()",
+				"",
+				"",
+				err)
+		}
 	}
 
 	return nil
 }
 
-func (nsFloat *NumStrFloatDto) SetIntegerFractionalParts(integerPart *NumStrIntDto, fractionalPart *NumStrFracDto) error {
+// SetIntegerFractionalParts sets both the host's integer and
+// fractional elements.
+//
+// Input Parameters
+// ----------------
+//
+// integerPart *NumStrIntDto
+// The integer element to assign to the host.
+//
+// fractionalPart *NumStrFracDto
+// The fractional element to assign to the host.
+//
+// Return Parameters
+// -----------------
+//
+// error
+// Returns 'nil' on success.  Returns a non-nil error if the
+// receiver is nil, either part is nil or invalid, or the
+// post-assignment validation fails.
+func (nsFloatDto *NumStrFloatDto) SetIntegerFractionalParts(integerPart *NumStrIntDto, fractionalPart *NumStrFracDto) error {
 
-	if nsFloat == nil {
-		return errors.New("nil NumStrFloatDto")
+	errGenericCfg := new(ePref.ErrorGenericFactory).NewErrorGenericConfig(
+		"numStrFloatDto_0001000.go",
+		"NumStrFloatDto",
+		"SetIntegerFractionalParts()")
+
+	if nsFloatDto == nil {
+		return errGenericCfg.GetErrorInputParameterNilPointer(
+			"nsFloat", "", "", "",
+			"Invalid method pointer receiver",
+			"Error: Pointer receiver is 'nil'")
 	}
 
-	nsFloat.mu.Lock()
+	nsFloatDto.mu.Lock()
 
-	defer nsFloat.mu.Unlock()
+	defer nsFloatDto.mu.Unlock()
 
 	if integerPart == nil {
-		return errors.New("error: integerPart	object is invalid\n" +
-			"integerPart is a nil pointer\n")
+		return errGenericCfg.GetErrorInputParameterNilPointer(
+			"integerPart", "", "", "",
+			"Invalid method input parameter",
+			"Error: Input parameter 'integerPart' is a nil pointer")
 	}
 
 	if fractionalPart == nil {
-		return errors.New("error: fractionalPart	object is invalid.\n" +
-			"fractionalPart is a nil pointer\n")
+		return errGenericCfg.GetErrorInputParameterNilPointer(
+			"fractionalPart", "", "", "",
+			"Invalid method input parameter",
+			"Error: Input parameter 'fractionalPart' is a nil pointer")
 	}
 
 	_, err := integerPart.IsValidOnError()
 
 	if err != nil {
-		return fmt.Errorf("error: integerPart object is invalid\n"+
-			"integerPart Error: %s\n", err)
+		return errGenericCfg.GetErrorFromFunctionCall(
+			"NumStrIntDto",
+			"IsValidOnError()",
+			"Integer part is invalid",
+			"",
+			err)
 	}
 
 	_, err = fractionalPart.IsValidOnError()
 
 	if err != nil {
-		return fmt.Errorf("error: Input parameter 'fractionalPart' is invalid\n"+
-			"fractionalPart.Error: %s\n", err)
+		return errGenericCfg.GetErrorFromFunctionCall(
+			"NumStrFracDto",
+			"IsValidOnError()",
+			"Fractional part is invalid",
+			"",
+			err)
 	}
 
-	nsFloat.intElement = integerPart
+	nsFloatDto.intElement = integerPart
 
-	nsFloat.fracElement = fractionalPart
+	nsFloatDto.fracElement = fractionalPart
 
-	_, err = new(numStrFloatUtil040).isValidNumStrFloatDto(nsFloat)
-
-	return err
-}
-
-func (nsFloat *NumStrFloatDto) SetInvalid() {
-
-	if nsFloat == nil {
-
-		return
-	}
-
-	nsFloat.mu.Lock()
-
-	defer nsFloat.mu.Unlock()
-
-	_ = new(numStrFloatUtil060).setInvalid(nsFloat)
-
-	return
-}
-
-func (nsFloat *NumStrFloatDto) SetNumStrFloat(baseStr string, decimalSeparatorStr string) error {
-
-	if nsFloat == nil {
-		return errors.New("nil NumStrFloatDto")
-	}
-
-	nsFloat.mu.Lock()
-
-	defer nsFloat.mu.Unlock()
-
-	return new(numStrFloatUtil030).setNumStrFloat(nsFloat, baseStr, decimalSeparatorStr)
-}
-
-func (nsFloat *NumStrFloatDto) SetThousandsSeparator(thousandsSeparatorStr string) error {
-
-	if nsFloat == nil {
-		return errors.New("nil NumStrFloatDto")
-	}
-
-	nsFloat.mu.Lock()
-	defer nsFloat.mu.Unlock()
-
-	if nsFloat.intElement == nil {
-		nsFloat.intElement = new(NumStrIntDto).NewNumStrIntDto()
-	}
-
-	if nsFloat.fracElement == nil {
-		nsFloat.fracElement = new(NumStrFracDto).NewNumStrFracDto()
-	}
-
-	err := nsFloat.intElement.SetThousandsSeparatorStr(thousandsSeparatorStr)
+	_, err = new(numStrFloatUtil040).isValidOnErrorNumStrFloatDto(nsFloatDto)
 
 	if err != nil {
-		return fmt.Errorf("NumStrFloatDto.SetThousandsSeparator()\n"+
-			"Error: %s", err.Error())
+		return errGenericCfg.GetErrorFromFunctionCall(
+			"numStrFloatUtil040",
+			"isValidOnErrorNumStrFloatDto()",
+			"",
+			"",
+			err)
+	}
 
+	return nil
+}
+
+// SetInvalid places the host NumStrFloatDto object into an invalid
+// state by resetting its internal member variables.
+//
+// # Invalid State - Definition
+//
+// BE ADVISED, creating an instance of NumStrFloatDto in an invalid
+// state means that:
+// - NumStrFloatDto.isValid = false
+// - NumStrFloatDto.numType (NumericValueType) = Invalid
+// - NumStrFloatDto.numericSign (NumericSignType) = Invalid
+// - NumStrFloatDto.intElement = Invalid
+// - NumStrFloatDto.fracElement = Invalid
+// - NumStrFloatDto.valueIsZero = false
+// - NumStrFloatDto.valueIsPlusOne = false
+// - NumStrFloatDto.valueIsMinusOne = false
+// - NumStrFloatDto.hasLeadingMinusSign = false
+// - NumStrFloatDto.hasLeadingAndTrailingParenSigns = false
+//
+// Input Parameters
+// ----------------
+//
+// (no parameters other than the receiver)
+//
+// Return Parameters
+// -----------------
+//
+// error
+// Returns 'nil' on success.  Returns a non-nil error if the
+// receiver is nil or the underlying invalidation operation fails.
+func (nsFloatDto *NumStrFloatDto) SetInvalid() error {
+
+	errGenericCfg := new(ePref.ErrorGenericFactory).NewErrorGenericConfig(
+		"numStrFloatDto_0001000.go",
+		"NumStrFloatDto",
+		"SetInvalid()")
+
+	if nsFloatDto == nil {
+		return errGenericCfg.GetErrorInputParameterNilPointer(
+			"nsFloat", "", "", "",
+			"Invalid method pointer receiver",
+			"Error: Pointer receiver is 'nil'")
+	}
+
+	nsFloatDto.mu.Lock()
+
+	defer nsFloatDto.mu.Unlock()
+
+	err := new(numStrFloatUtil060).setInvalid(nsFloatDto)
+
+	if err != nil {
+		return errGenericCfg.GetErrorFromFunctionCall(
+			"numStrFloatUtil060",
+			"setInvalid()",
+			"",
+			"",
+			err)
+	}
+
+	return nil
+}
+
+// SetNumStrFloat parses a number string (numStrFloat) and stores the
+// resulting floating point numerical value in the host
+// NumStrFloatDto instance.
+//
+// Input Parameters
+// ----------------
+//
+// numStrFloat string
+// The number string which will be parsed to extract integer and
+// fractional numeric digits used to construct a floating point
+// numerical value.
+//
+// decimalSeparatorStr string
+// The decimal separator character or characters used to separate
+// integer digits from fractional digits in a floating point number
+// string. The USA decimal separator is the period or decimal point
+// ('.').
+//
+// thousandsSeparator string
+// The character or characters used to separate thousands in
+// formatted text output or displays. The USA thousands separator is
+// the comma (',').
+//
+// Return Parameters
+// -----------------
+//
+// error
+// Returns 'nil' on success.  Returns a non-nil error if the
+// receiver is nil or the underlying set operation fails.
+func (nsFloatDto *NumStrFloatDto) SetNumStrFloat(numStrFloat string, decimalSeparatorStr string, thousandsSeparator string) error {
+
+	errGenericCfg := new(ePref.ErrorGenericFactory).NewErrorGenericConfig(
+		"numStrFloatDto_0001000.go",
+		"NumStrFloatDto",
+		"SetNumStrFloat()")
+
+	if nsFloatDto == nil {
+		return errGenericCfg.GetErrorInputParameterNilPointer(
+			"nsFloat", "", "", "",
+			"Invalid method pointer receiver",
+			"Error: Pointer receiver is 'nil'")
+	}
+
+	nsFloatDto.mu.Lock()
+
+	defer nsFloatDto.mu.Unlock()
+
+	err := new(numStrFloatUtil030).setNumStrFloat(nsFloatDto, numStrFloat, decimalSeparatorStr, thousandsSeparator)
+
+	if err != nil {
+		return errGenericCfg.GetErrorFromFunctionCall(
+			"numStrFloatUtil030",
+			"setNumStrFloat()",
+			"",
+			"",
+			err)
+	}
+
+	return nil
+}
+
+// SetThousandsSeparator sets the thousands separator for the host
+// floating point number.
+//
+// Input Parameters
+// ----------------
+//
+// thousandsSeparatorStr string
+// The thousands separator string.
+//
+// Return Parameters
+// -----------------
+//
+// error
+// Returns 'nil' on success.  Returns a non-nil error if the
+// receiver is nil or the underlying set operation fails.
+func (nsFloatDto *NumStrFloatDto) SetThousandsSeparator(thousandsSeparatorStr string) error {
+
+	errGenericCfg := new(ePref.ErrorGenericFactory).NewErrorGenericConfig(
+		"numStrFloatDto_0001000.go",
+		"NumStrFloatDto",
+		"SetThousandsSeparator()")
+
+	if nsFloatDto == nil {
+		return errGenericCfg.GetErrorInputParameterNilPointer(
+			"nsFloat", "", "", "",
+			"Invalid method pointer receiver",
+			"Error: Pointer receiver is 'nil'")
+	}
+
+	nsFloatDto.mu.Lock()
+
+	defer nsFloatDto.mu.Unlock()
+
+	if nsFloatDto.intElement == nil {
+		nsFloatDto.intElement = new(NumStrIntDto).NewNumStrIntDto()
+	}
+
+	if nsFloatDto.fracElement == nil {
+		nsFloatDto.fracElement = new(NumStrFracDto).NewNumStrFracDto()
+	}
+
+	err := nsFloatDto.intElement.SetThousandsSeparatorStr(thousandsSeparatorStr)
+
+	if err != nil {
+		return errGenericCfg.GetErrorFromFunctionCall(
+			"NumStrIntDto",
+			"SetThousandsSeparatorStr()",
+			"",
+			"",
+			err)
 	}
 
 	return nil

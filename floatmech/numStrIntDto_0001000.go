@@ -1658,19 +1658,9 @@ func (nsIntDto *NumStrIntDto) IsValidOnError() (bool, error) {
 // a valid state with a numeric value of zero.
 func (nsIntDto *NumStrIntDto) NewNumStrIntDto() *NumStrIntDto {
 
-	newNumStrIntDto, err := new(numStrIntDtoUtil040).newZeroNumStrIntDto()
+	newNumStrIntDto := new(NumStrIntDto)
 
-	if err != nil {
-		invalidNumStrIntDto := new(NumStrIntDto)
-
-		err := new(numStrIntDtoUtil060).setEmptyAndInvalid(invalidNumStrIntDto)
-
-		if err != nil {
-			return invalidNumStrIntDto
-		}
-
-		return invalidNumStrIntDto
-	}
+	new(numStrIntDtoUtil090).setValidAndZeroNumStrIntDto(newNumStrIntDto)
 
 	return newNumStrIntDto
 }
@@ -1682,6 +1672,17 @@ func (nsIntDto *NumStrIntDto) NewNumStrIntDto() *NumStrIntDto {
 // The method acquires the host mutex for the duration of the
 // operation so concurrent readers and writers of the host never
 // observe a partially-updated state.
+//
+// # Invalid State - Definition
+// BE ADVISED, Creating an instance of NumStrIntDto (nsFracDto) in
+// an invalid state means that:
+// - numStrIntDto.isValid = false
+// - numStrIntDto.isPopulated = false
+// - numStrIntDto.numType (NumericValueType) = Invalid
+// - numStrIntDto.numericSign (NumericSignType) = Invalid
+// - numStrIntDto.intDigitsAbsValueRunes = make([]rune, 0)
+// - numStrIntDto.thousandsSeparatorRunes = make([]rune, 0)
+// - numStrIntDto.valueIsZero = false
 //
 // # Input Parameters
 //

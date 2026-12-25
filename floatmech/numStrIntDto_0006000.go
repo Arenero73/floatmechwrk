@@ -20,6 +20,17 @@ type numStrIntDtoUtil060 struct{}
 // The method is nil receiver tolerant: calling it on a nil pointer
 // receiver returns an error instead of panicking.
 //
+// # Invalid State - Definition
+// BE ADVISED, Creating an instance of NumStrIntDto (nsFracDto) in
+// an invalid state means that:
+// - numStrIntDto.isValid = false
+// - numStrIntDto.isPopulated = false
+// - numStrIntDto.numType (NumericValueType) = Invalid
+// - numStrIntDto.numericSign (NumericSignType) = Invalid
+// - numStrIntDto.intDigitsAbsValueRunes = make([]rune, 0)
+// - numStrIntDto.thousandsSeparatorRunes = make([]rune, 0)
+// - numStrIntDto.valueIsZero = false
+//
 // # Input Parameters
 //
 // nsIntDto *NumStrIntDto
@@ -32,18 +43,18 @@ type numStrIntDtoUtil060 struct{}
 // Returns 'nil' on success.  Returns a non-nil error if the
 // pointer receiver is nil or if the input object is a nil
 // pointer.
-func (nsiDU060 *numStrIntDtoUtil060) setEmptyAndInvalid(nsIntDto *NumStrIntDto) error {
+func (nsiDtoUtil060 *numStrIntDtoUtil060) setEmptyAndInvalid(nsIntDto *NumStrIntDto) error {
 
 	errGenericCfg := new(ePref.ErrorGenericFactory).NewErrorGenericConfig(
 		"numStrIntDto_0006000.go",
 		"numStrIntDtoUtil060",
 		"setEmptyAndValid()")
 
-	if nsiDU060 == nil {
+	if nsiDtoUtil060 == nil {
 		return errGenericCfg.GetErrorInputParameterNilPointer(
-			"nsiDU060", "", "", "",
+			"nsiDtoUtil060", "", "", "",
 			"Invalid method pointer receiver",
-			"Error: Pointer receiver is 'nil'")
+			"Error: Pointer receiver 'nsiDtoUtil060' is a 'nil' pointer")
 	}
 
 	if nsIntDto == nil {
@@ -53,24 +64,7 @@ func (nsiDU060 *numStrIntDtoUtil060) setEmptyAndInvalid(nsIntDto *NumStrIntDto) 
 			"Error: Input parameter 'nsIntDto' is a nil pointer")
 	}
 
-	nsIntDto.isValid = false
-	nsIntDto.isPopulated = false // false = Is Empty
-	nsIntDto.valueIsZero = false
-	nsIntDto.valueIsPlusOne = false
-	nsIntDto.valueIsMinusOne = false
-	nsIntDto.numType = new(NumericValueType)
-	nsIntDto.numType.SetInvalidNumericValueType()
-	nsIntDto.numericSign = new(NumericSignType)
-	nsIntDto.numericSign.SetInvalidNumericSign()
-	nsIntDto.hasLeadingMinusSign = false
-	nsIntDto.hasLeadingParenSign = false
-	nsIntDto.hasTrailingParenSign = false
-	nsIntDto.hasLeadingTrailingParenSigns = false
-	nsIntDto.hasLeadingPlusSign = false
-	nsIntDto.intDigitsAbsValueRunes = make([]rune, 0)
-	nsIntDto.numIntegerDigits = 0
-	nsIntDto.thousandsSeparatorRunes = make([]rune, 1)
-	nsIntDto.thousandsSeparatorRunes[0] = ','
+	new(numStrIntDtoUtil080).setInvalidNumStrIntDto(nsIntDto)
 
 	return nil
 }

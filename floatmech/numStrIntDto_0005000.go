@@ -42,7 +42,7 @@ type numStrIntDtoUtil050 struct{}
 // pointer receiver is nil, if the input object is a nil
 // pointer, if the input string is empty, or if post-parse
 // validation of the host fails.
-func (nsiUtil50 *numStrIntDtoUtil050) setPureIntDigits(
+func (nsiDtoUtil050 *numStrIntDtoUtil050) setPureIntDigits(
 	nsIntDto *NumStrIntDto, pureIntDigitsStr string) error {
 
 	errGenericCfg := new(ePref.ErrorGenericFactory).NewErrorGenericConfig(
@@ -50,11 +50,11 @@ func (nsiUtil50 *numStrIntDtoUtil050) setPureIntDigits(
 		"numStrIntDtoUtil050",
 		"setPureIntDigits()")
 
-	if nsiUtil50 == nil {
+	if nsiDtoUtil050 == nil {
 		return errGenericCfg.GetErrorInputParameterNilPointer(
-			"nsiUtil50", "", "", "",
+			"nsiDtoUtil050", "", "", "",
 			"Invalid method pointer receiver",
-			"Error: Pointer receiver is 'nil'")
+			"Error: Pointer receiver 'nsiDtoUtil050' is a 'nil' pointer")
 	}
 
 	if nsIntDto == nil {
@@ -73,7 +73,7 @@ func (nsiUtil50 *numStrIntDtoUtil050) setPureIntDigits(
 
 	var err1, err2 error
 
-	tempNumStrIntDto := new(NumStrIntDto)
+	tempNumStrIntDto := new(NumStrIntDto).NewNumStrIntDto()
 
 	err1 = new(numStrIntDtoUtil060).setEmptyAndInvalid(tempNumStrIntDto)
 
@@ -92,6 +92,8 @@ func (nsiUtil50 *numStrIntDtoUtil050) setPureIntDigits(
 	inputRunes := []rune(pureIntDigitsStr)
 
 	foundZeroDigit := false
+
+	tempNumStrIntDto.intDigitsAbsValueRunes = make([]rune, 0)
 
 	for _, char := range inputRunes {
 
@@ -283,7 +285,7 @@ func (nsiUtil50 *numStrIntDtoUtil050) setPureIntDigits(
 // pointer receiver is nil, if the input object is a nil
 // pointer, or if the underlying empty and invalid reset
 // fails.
-func (nsiUtil50 *numStrIntDtoUtil050) setNumStrIntDtoZeroAndValid(
+func (nsiDtoUtil050 *numStrIntDtoUtil050) setNumStrIntDtoZeroAndValid(
 	nsIntDto *NumStrIntDto) error {
 
 	errGenericCfg := new(ePref.ErrorGenericFactory).NewErrorGenericConfig(
@@ -291,11 +293,11 @@ func (nsiUtil50 *numStrIntDtoUtil050) setNumStrIntDtoZeroAndValid(
 		"numStrIntDtoUtil050",
 		"setNumStrIntDtoZeroAndValid()")
 
-	if nsiUtil50 == nil {
+	if nsiDtoUtil050 == nil {
 		return errGenericCfg.GetErrorInputParameterNilPointer(
-			"nsiUtil50", "", "", "",
+			"nsiDtoUtil050", "", "", "",
 			"Invalid method pointer receiver",
-			"Error: Pointer receiver is 'nil'")
+			"Error: Pointer receiver 'nsiDtoUtil050' is a 'nil' pointer")
 	}
 
 	if nsIntDto == nil {
@@ -307,24 +309,7 @@ func (nsiUtil50 *numStrIntDtoUtil050) setNumStrIntDtoZeroAndValid(
 
 	}
 
-	err := new(numStrIntDtoUtil060).setEmptyAndInvalid(nsIntDto)
-
-	if err != nil {
-		return errGenericCfg.GetErrorFromFunctionCall(
-			"numStrIntDtoUtil060",
-			"setEmptyAndValid",
-			"",
-			"",
-			err)
-	}
-
-	nsIntDto.isValid = true
-	nsIntDto.intDigitsAbsValueRunes = make([]rune, 1)
-	nsIntDto.intDigitsAbsValueRunes[0] = '0'
-	nsIntDto.isPopulated = true
-	nsIntDto.numType.SetInteger()
-	nsIntDto.numericSign.SetPositiveSign()
-	nsIntDto.valueIsZero = true
+	new(numStrIntDtoUtil090).setValidAndZeroNumStrIntDto(nsIntDto)
 
 	return nil
 }

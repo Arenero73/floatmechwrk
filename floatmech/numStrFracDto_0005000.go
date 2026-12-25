@@ -34,14 +34,14 @@ type numStrFracDtoUtil050 struct{}
 // Returns 'nil' on success.  Returns a non-nil error if the
 // pointer receiver is nil or if the input object is a nil
 // pointer.
-func (nsiUtil50 *numStrFracDtoUtil050) setValidZeroNumStrFracDto(nsFracDto *NumStrFracDto) error {
+func (nsFracDtoUtil50 *numStrFracDtoUtil050) setValidZeroNumStrFracDto(nsFracDto *NumStrFracDto) error {
 
 	errGenericCfg := new(ePref.ErrorGenericFactory).NewErrorGenericConfig(
 		"numStrFracDto_0005000.go",
 		"numStrFracDtoUtil050",
 		"setValidZeroNumStrFracDto()")
 
-	if nsiUtil50 == nil {
+	if nsFracDtoUtil50 == nil {
 		return errGenericCfg.GetErrorInputParameterNilPointer(
 			"nsiUtil50", "", "", "",
 			"Invalid method pointer receiver",
@@ -55,24 +55,7 @@ func (nsiUtil50 *numStrFracDtoUtil050) setValidZeroNumStrFracDto(nsFracDto *NumS
 			"Error: Input parameter 'nsIntDto' is a nil pointer")
 	}
 
-	nsFracDto.isValid = true
-	nsFracDto.isPopulated = true
-	nsFracDto.valueIsZero = true
-	nsFracDto.valueIsPlusOne = false
-	nsFracDto.valueIsMinusOne = false
-	nsFracDto.numType = new(NumericValueType)
-	nsFracDto.numType.SetFractionPart()
-	nsFracDto.numericSign = new(NumericSignType)
-	nsFracDto.numericSign.SetPositiveSign()
-	nsFracDto.hasLeadingMinusSign = false
-	nsFracDto.hasLeadingParenSign = false
-	nsFracDto.hasTrailingParenSign = false
-	nsFracDto.hasLeadingPlusSign = false
-	nsFracDto.fracDigitsAbsValueRunes = make([]rune, 1)
-	nsFracDto.fracDigitsAbsValueRunes[0] = '0'
-	nsFracDto.numFractionalDigits = 0
-	nsFracDto.decimalSeparatorRunes = make([]rune, 1)
-	nsFracDto.decimalSeparatorRunes[0] = '.'
+	new(numStrFracDtoUtil100).setValidAndZeroNumStrFracDto(nsFracDto)
 
 	return nil
 }

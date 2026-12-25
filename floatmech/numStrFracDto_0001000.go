@@ -1245,19 +1245,13 @@ func (nsFracDto *NumStrFracDto) IsValidOnError() (bool, error) {
 // a valid zero state.
 func (nsFracDto *NumStrFracDto) NewNumStrFracDto() *NumStrFracDto {
 
-	if nsFracDto == nil {
-		return new(NumStrFracDto)
-	}
+	// Pointer receiver guard NOT needed.
 
-	newNumStrFracDto := new(NumStrFracDto)
+	newValidZeroNumStrFracDto := new(NumStrFracDto)
 
-	err := new(numStrFracDtoUtil050).setValidZeroNumStrFracDto(newNumStrFracDto)
+	new(numStrFracDtoUtil100).setValidAndZeroNumStrFracDto(newValidZeroNumStrFracDto)
 
-	if err != nil {
-		return new(NumStrFracDto)
-	}
-
-	return newNumStrFracDto
+	return newValidZeroNumStrFracDto
 }
 
 // SetDecimalSeparatorStr sets the host object's decimal separator
@@ -1375,6 +1369,17 @@ func (nsFracDto *NumStrFracDto) SetDecimalSeparatorRunes(decimalSeparatorRunes [
 // The method acquires the host mutex for the duration of the
 // operation so concurrent readers and writers of the host never
 // observe a partially-updated state.
+//
+// # Invalid State - Definition
+// BE ADVISED, Creating an instance of NumStrFracDto (nsFracDto) in
+// an invalid state means that:
+// - NumStrFracDto.isValid = false
+// - NumStrFracDto.isPopulated = false
+// - NumStrFracDto.numType (NumericValueType) = Invalid
+// - NumStrFracDto.numericSign (NumericSignType) = Invalid
+// - NumStrFracDto.fracDigitsAbsValueRunes = make([]rune, 0)
+// - NumStrFracDto.decimalSeparatorRunes = make([]rune, 0)
+// - NumStrFracDto.valueIsZero = false
 //
 // # Input Parameters
 //

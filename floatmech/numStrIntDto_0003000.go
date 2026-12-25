@@ -47,7 +47,7 @@ func (nsiDtoUtil030 *numStrIntDtoUtil030) cloneInto(source *NumStrIntDto, dest *
 
 	if nsiDtoUtil030 == nil {
 		return errors.New("nsiDtoUtil030.cloneInto()\n" +
-			"cloneInto() has a nil pointer receiver")
+			"'nsiDtoUtil030' is a nil pointer receiver")
 	}
 
 	if source == nil {
@@ -57,7 +57,7 @@ func (nsiDtoUtil030 *numStrIntDtoUtil030) cloneInto(source *NumStrIntDto, dest *
 
 	if dest == nil {
 		return errors.New("numStrIntDtoUtil030.cloneInto()\n" +
-			"Input parameter 'dest' is a nil pointer")
+			"Output parameter 'dest' is a nil pointer")
 	}
 
 	var err1, err2 error
@@ -115,7 +115,7 @@ func (nsiDtoUtil030 *numStrIntDtoUtil030) cloneInto(source *NumStrIntDto, dest *
 		dest.intDigitsAbsValueRunes[i] = rune(source.intDigitsAbsValueRunes[i])
 	}
 
-	lenSourceRuneArray = len(dest.thousandsSeparatorRunes)
+	lenSourceRuneArray = len(source.thousandsSeparatorRunes)
 
 	dest.thousandsSeparatorRunes = make([]rune, lenSourceRuneArray)
 
