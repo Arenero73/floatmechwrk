@@ -15,7 +15,7 @@ func (decIntUtil100 *decimalIntUtil100) getInvalidDecimalInt() *DecimalInt {
 		numValueType:            new(NumericValueType),
 		numSignType:             new(NumericSignType)}
 
-	invalidDecInt.numValueType.SetInvalid()
+	invalidDecInt.numValueType.SetInvalidNumericValueType()
 
 	invalidDecInt.numSignType.SetInvalidNumericSign()
 
