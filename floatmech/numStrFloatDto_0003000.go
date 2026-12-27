@@ -1,6 +1,7 @@
 package floatmech
 
 import (
+	"errors"
 	"fmt"
 	"strings"
 
@@ -47,7 +48,7 @@ func (nsfU30 *numStrFloatUtil030) setNumStrFloat(
 
 	if nsfU30 == nil {
 		return errGenericCfg.GetErrorInputParameterNilPointer(
-			"nsfU30", "", "", "",
+			"numStrFloatUtil030", "", "", "",
 			"Invalid method pointer receiver",
 			"Error: Pointer receiver is 'nil'")
 	}
@@ -101,7 +102,7 @@ func (nsfU30 *numStrFloatUtil030) setNumStrFloat(
 		return errGenericCfg.GetErrorInputParameterOutOfRange(
 			"thousandsSeparatorStr", "", "", "",
 			"Thousands Separator runes exceeds maximum length",
-			fmt.Sprintf("Error: Maximum decimal separator runes length is %d",
+			fmt.Sprintf("Error: Maximum thousands separator runes length is %d",
 				maxThousandsSeparatorRunes))
 	}
 
@@ -127,7 +128,7 @@ func (nsfU30 *numStrFloatUtil030) setNumStrFloat(
 	nsFloat.hasLeadingMinusSign = false
 	nsFloat.hasLeadingAndTrailingParenSigns = false
 
-	err := nsFloat.intElement.SetPureIntDigits(strComponents[0])
+	err := nsFloat.intElement.SetPureIntDigits(strComponents[0], thousandsSeparatorStr)
 
 	if err != nil {
 		return errGenericCfg.GetErrorFromFunctionCall(
@@ -138,7 +139,9 @@ func (nsfU30 *numStrFloatUtil030) setNumStrFloat(
 			err)
 	}
 
-	_, err = nsFloat.intElement.IsValidOnError()
+	var isValid bool
+
+	isValid, err = nsFloat.intElement.IsValidOnError()
 
 	if err != nil {
 		return errGenericCfg.GetErrorFromFunctionCall(
@@ -149,7 +152,16 @@ func (nsfU30 *numStrFloatUtil030) setNumStrFloat(
 			err)
 	}
 
-	err = nsFloat.fracElement.SetPureFracDigits(strComponents[1], ".")
+	if !isValid {
+		return errGenericCfg.GetErrorFromFunctionCall(
+			"NumStrIntDto",
+			"IsValidOnError()",
+			"isValid == 'false'",
+			"Integer element of 'baseStr' is invalid classified 'invalid'",
+			errors.New("nsFloat.intElement is invalid"))
+	}
+
+	err = nsFloat.fracElement.SetPureFracDigits(strComponents[1], decimalSeparatorStr)
 
 	if err != nil {
 		return errGenericCfg.GetErrorFromFunctionCall(
@@ -160,15 +172,24 @@ func (nsfU30 *numStrFloatUtil030) setNumStrFloat(
 			err)
 	}
 
-	_, err = nsFloat.fracElement.IsValidOnError()
+	isValid, err = nsFloat.fracElement.IsValidOnError()
 
 	if err != nil {
 		return errGenericCfg.GetErrorFromFunctionCall(
 			"NumStrFracDto",
 			"IsValidOnError()",
+			"nsFloat.fracElement is invalid",
 			"Fraction part of floating point number string is invalid",
-			"",
 			err)
+	}
+
+	if !isValid {
+		return errGenericCfg.GetErrorFromFunctionCall(
+			"NumStrFracDto",
+			"IsValidOnError()",
+			"isValid == 'false'",
+			"Fraction part of floating point number string is invalid",
+			errors.New("nsFloat.fracElement is invalid"))
 	}
 
 	nsFloat.isValid = true
@@ -181,19 +202,6 @@ func (nsfU30 *numStrFloatUtil030) setNumStrFloat(
 	} else {
 		nsFloat.numericSign.SetPositiveSign()
 	}
-
-	err = nsFloat.fracElement.SetDecimalSeparatorRunes(decSepRunes)
-
-	if err != nil {
-		return errGenericCfg.GetErrorFromFunctionCall(
-			"NumStrFracDto",
-			"SetDecimalSeparatorRunes()",
-			"",
-			"",
-			err)
-	}
-
-	err = nsFloat.intElement.SetThousandsSeparatorRunes(thousandsSeparatorRunes)
 
 	if nsFloat.intElement.valueIsZero && nsFloat.fracElement.valueIsZero {
 		nsFloat.valueIsZero = true
@@ -223,6 +231,32 @@ func (nsfU30 *numStrFloatUtil030) setNumStrFloat(
 		nsFloat.hasLeadingAndTrailingParenSigns = true
 	} else {
 		nsFloat.hasLeadingAndTrailingParenSigns = false
+	}
+
+	isValid, err = new(numStrFloatUtil040).
+		isValidOnErrorNumStrFloatDto(nsFloat)
+
+	if err != nil {
+		return errGenericCfg.GetErrorFromFunctionCall(
+			"numStrFloatUtil040",
+			"isValidOnErrorNumStrFloatDto(nsFloat)",
+			"",
+			"Error: After conversion, input parameter 'nsFloat'\n"+
+				"failed final validation test and is invalid.",
+			err)
+	}
+
+	if !isValid {
+
+		return errGenericCfg.GetErrorFromFunctionCall(
+			"numStrFloatUtil040",
+			"isValidOnErrorNumStrFloatDto(nsFloat)",
+			"err == 'nil' isValid == 'false'",
+			"Error: After conversion, input parameter 'nsFloat'\n"+
+				"failed final validation test and is invalid.",
+			errors.New("numStrFloatDto.isValidOnErrorNumStrFloatDto(nsFloat)\n"+
+				"isValid == 'false'"))
+
 	}
 
 	return nil

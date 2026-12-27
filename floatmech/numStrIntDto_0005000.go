@@ -43,7 +43,7 @@ type numStrIntDtoUtil050 struct{}
 // pointer, if the input string is empty, or if post-parse
 // validation of the host fails.
 func (nsiDtoUtil050 *numStrIntDtoUtil050) setPureIntDigits(
-	nsIntDto *NumStrIntDto, pureIntDigitsStr string) error {
+	nsIntDto *NumStrIntDto, pureIntDigitsStr string, thousandsSeparatorStr string) error {
 
 	errGenericCfg := new(ePref.ErrorGenericFactory).NewErrorGenericConfig(
 		"numStrIntDto_0005000.go",
@@ -71,20 +71,53 @@ func (nsiDtoUtil050 *numStrIntDtoUtil050) setPureIntDigits(
 			"Error: Input parameter 'pureIntDigitsStr' is an empty string")
 	}
 
-	var err1, err2 error
+	if len(thousandsSeparatorStr) == 0 {
+		return errGenericCfg.GetErrorInputParameterOutOfRange(
+			"thousandsSeparatorStr",
+			"",
+			"",
+			"",
+			"thousandsSeparatorStr = \"\"",
+			"Error: Input parameter 'thousandsSeparatorStr' is an empty string")
+	}
+
+	thousandsSeparatorRunes := []rune(thousandsSeparatorStr)
+
+	lenThousandsSeparatorRunes := len(thousandsSeparatorRunes)
+
+	if lenThousandsSeparatorRunes == 0 {
+		return errGenericCfg.GetErrorInputParameterOutOfRange(
+			"thousandsSeparatorStr",
+			"",
+			"",
+			"",
+			"thousandsSeparatorStr = 0 runes",
+			"Error: Input parameter 'thousandsSeparatorStr' produced a zero rune array")
+	}
+
+	if lenThousandsSeparatorRunes > maxThousandsSeparatorRunes {
+		return errGenericCfg.GetErrorInputParameterOutOfRange(
+			"thousandsSeparatorStr",
+			"",
+			"",
+			"",
+			fmt.Sprintf("thousandsSeparatorStr rune length = %d runes\n"+
+				"thousandsSeparatorStr = '%s'", lenThousandsSeparatorRunes, thousandsSeparatorStr),
+			fmt.Sprintf("Error: Input parameter 'thousandsSeparatorStr' exceeded the maximum rune length of %d characters", maxThousandsSeparatorRunes))
+	}
+
+	var err1 error
 
 	tempNumStrIntDto := new(NumStrIntDto).NewNumStrIntDto()
 
 	err1 = new(numStrIntDtoUtil060).setEmptyAndInvalid(tempNumStrIntDto)
 
 	if err1 != nil {
-		err2 = errGenericCfg.GetErrorFromFunctionCall(
+		return errGenericCfg.GetErrorFromFunctionCall(
 			"numStrIntDtoUtil060",
 			"setEmptyAndInvalid()",
 			"", "",
 			err1)
-
-		return err2
 	}
 
 	numOfNonZeroDigits := 0
@@ -193,13 +226,11 @@ func (nsiDtoUtil050 *numStrIntDtoUtil050) setPureIntDigits(
 
 		tempNumStrIntDto.numIntegerDigits = 0
 
-		err1 = errGenericCfg.GetErrorNativeToFunction(
+		return errGenericCfg.GetErrorNativeToFunction(
 			fmt.Sprintf("pureIntDigitsStr = %s", pureIntDigitsStr),
 			"", "", "",
 			"No integer digits parsed in 'pureIntDigitsStr'",
 			"Error: Input parameter 'pureIntDigitsStr' contained no valid integer digits.")
-
-		return err1
 	}
 
 	tempNumStrIntDto.isPopulated = true
@@ -227,34 +258,40 @@ func (nsiDtoUtil050 *numStrIntDtoUtil050) setPureIntDigits(
 		tempNumStrIntDto.numericSign.SetPositiveSign()
 	}
 
+	tempNumStrIntDto.thousandsSeparatorRunes = make([]rune, lenThousandsSeparatorRunes)
+
+	for i := range lenThousandsSeparatorRunes {
+
+		tempNumStrIntDto.thousandsSeparatorRunes[i] = thousandsSeparatorRunes[i]
+
+	}
+
 	tempNumStrIntDto.isValid = true
 
-	tempNumStrIntDto.isValid, err1 = new(numStrIntDtoUtil020).isValidOnErrorNumStrIntDto(tempNumStrIntDto)
+	nStrIntDtoU020 := new(numStrIntDtoUtil020)
+
+	tempNumStrIntDto.isValid, err1 = nStrIntDtoU020.isValidOnErrorNumStrIntDto(tempNumStrIntDto)
 
 	if err1 != nil {
 
-		err2 = errGenericCfg.GetErrorFromFunctionCall(
+		return errGenericCfg.GetErrorFromFunctionCall(
 			"numStrIntDtoUtil020",
 			"isValidOnErrorNumStrIntDto(tempNumStrIntDto)",
-			"The parsed number string was judged invalid",
+			"The parsed number string generated an invalid temp NumStrIntDto",
 			"",
 			err1)
-
-		return err2
 	}
 
 	err1 = new(numStrIntDtoUtil030).cloneInto(tempNumStrIntDto, nsIntDto)
 
 	if err1 != nil {
 
-		err2 = errGenericCfg.GetErrorFromFunctionCall(
+		return errGenericCfg.GetErrorFromFunctionCall(
 			"numStrIntDtoUtil030",
 			"cloneInto(tempNumStrIntDto, nsIntDto)",
 			"",
 			"",
 			err1)
-
-		return err2
 	}
 
 	return nil

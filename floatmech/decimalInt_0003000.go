@@ -66,7 +66,7 @@ func (decIntU030 *decimalIntUtil030) convertNumStrToIntegerDecInt(
 
 	numStrIntDto := new(NumStrIntDto).NewNumStrIntDto()
 
-	err1 = numStrIntDto.SetPureIntDigits(numStr)
+	err1 = numStrIntDto.SetPureIntDigits(numStr, thousandsSeparator)
 
 	if err1 != nil {
 
@@ -270,7 +270,7 @@ func (decIntU030 *decimalIntUtil030) convertNumStrToNumStrIntDto(
 
 	}
 
-	err2 := numStrIntDto.SetPureIntDigits(numStr)
+	err2 := numStrIntDto.SetPureIntDigits(numStr, thousandsSeparator)
 
 	if err2 != nil {
 
