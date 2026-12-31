@@ -14,32 +14,61 @@ type numStrFloatUtil030 struct{}
 
 // setNumStrFloat resets the host NumStrFloatDto object and then
 // parses the provided base number string, populating the host's
-// 'intElement' (NumStrIntDto) and 'fracElement' (NumStrFracDto)
+// 'intElement' [NumStrIntDto] and 'fracElement' [NumStrFracDto]
 // member objects from the two components of 'baseStr'.
 //
 // # Input Parameters
 //
 // nsFloat *NumStrFloatDto
-// Pointer to the host NumStrFloatDto object which will receive
-// the parsed values.
+// Pointer to the host NumStrFloatDto object which be reconfigured
+// with new parsed floating point values. An error will be returned
+// if this parameter is a nil pointer.
 //
-// baseStr string
-// The base number string to parse.  This parameter must be a
-// non-empty string.
+// numStrFloat string
+// The number string which will be parsed to extract integer and
+// fractional numeric digits used to construct a floating point
+// numerical value. An error will be returned under the following
+// conditions:
+//   - If 'numStrFloat' is an empty string.
+//   - If 'numStrFloat' does not contain a decimal separator
+//     character as specified by input parameter
+//     'decimalSeparatorStr'.
+//   - If no valid integer numeric digits are contained in
+//     'numStrFloat'.
+//   - If no valid fractional numeric digits are contained in
+//     'numStrFloat'.
 //
 // decimalSeparatorStr string
-// The decimal separator character sequence used to split
-// 'baseStr' into its integer and fractional components.  This
-// parameter must be a non-empty string.
+// The decimal separator character or characters used to separate
+// integer digits from fractional digits in a floating point number
+// string. The USA decimal separator is the period or decimal point
+// ('.'). In addition to its use in parsing parameter 'numStrFloat',
+// the 'decimalSeparatorStr' will be stored internally for later use
+// and inspection. An error will be returned under the following
+// conditions:
+//   - If 'decimalSeparatorStr' is an empty string.
+//   - If 'decimalSeparatorStr' contains more than 5-characters.
+//
+// thousandsSeparatorStr string
+// The character or characters used to separate thousands in
+// formatted text output or displays. The USA thousands separator is
+// the comma (','). While the 'thousandsSeparatorStr' is not used in
+// parsing the number string ('numStrFloat') it stored for later use
+// in formatting numerical values for display and is also available
+// for inspection. An error will be returned under the following
+// conditions:
+//   - If 'thousandsSeparatorStr' is an empty string.
+//   - If 'thousandsSeparatorStr' contains more than 5-characters.
 //
 // # Return Parameters
 //
 // error
 // Returns 'nil' on success.  Returns a non-nil error if the
-// pointer receiver is nil, if any input parameter is invalid,
+// receiver is nil, the underlying set operation fails or if any of
+// the error conditions cited above are identified.
 // or if the post-parse validation of the host fails.
 func (nsfU30 *numStrFloatUtil030) setNumStrFloat(
-	nsFloat *NumStrFloatDto, baseStr string, decimalSeparatorStr string, thousandsSeparatorStr string) error {
+	nsFloat *NumStrFloatDto, numStrFloat string, decimalSeparatorStr string, thousandsSeparatorStr string) error {
 
 	errGenericCfg := new(ePref.ErrorGenericFactory).NewErrorGenericConfig(
 		"numStrFloatDto_0003000.go",
@@ -60,11 +89,11 @@ func (nsfU30 *numStrFloatUtil030) setNumStrFloat(
 			"Error: Input parameter 'nsFloat' is a nil pointer")
 	}
 
-	if len(baseStr) == 0 {
+	if len(numStrFloat) == 0 {
 		return errGenericCfg.GetErrorInputParameterOutOfRange(
-			"baseStr", "", "", "",
+			"numStrFloat", "", "", "",
 			"Invalid method input parameter",
-			"Error: Input parameter 'baseStr' is an empty string")
+			"Error: Input parameter 'numStrFloat' is an empty string")
 	}
 
 	if len(decimalSeparatorStr) == 0 {
@@ -106,13 +135,16 @@ func (nsfU30 *numStrFloatUtil030) setNumStrFloat(
 				maxThousandsSeparatorRunes))
 	}
 
-	strComponents := strings.Split(baseStr, decimalSeparatorStr)
+	found := strings.Contains(numStrFloat, decimalSeparatorStr)
 
-	if len(strComponents) != 2 {
+	if !found {
 		return errGenericCfg.GetErrorInputParameterOutOfRange(
-			"baseStr", "", "", "",
-			"Invalid method input parameter",
-			"Error: 'baseStr' must contain exactly one decimal separator")
+			"numStrFloat",
+			"",
+			"",
+			"",
+			fmt.Sprintf("numStrFloat does NOT contain 'decimalSeparator' \"%s\"", decimalSeparatorStr),
+			"Input parameter 'numStrFloat' is invalid")
 	}
 
 	nsFloat.intElement = new(NumStrIntDto).NewNumStrIntDto()
@@ -125,10 +157,10 @@ func (nsfU30 *numStrFloatUtil030) setNumStrFloat(
 	nsFloat.valueIsZero = false
 	nsFloat.valueIsPlusOne = false
 	nsFloat.valueIsMinusOne = false
-	nsFloat.hasLeadingMinusSign = false
-	nsFloat.hasLeadingAndTrailingParenSigns = false
 
-	err := nsFloat.intElement.SetPureIntDigits(strComponents[0], thousandsSeparatorStr)
+	nsFloat.numStrSymbols = new(NumStrNumSymbolDto)
+
+	err := nsFloat.intElement.SetPureIntDigits(numStrFloat, decimalSeparatorStr, thousandsSeparatorStr)
 
 	if err != nil {
 		return errGenericCfg.GetErrorFromFunctionCall(
@@ -147,7 +179,7 @@ func (nsfU30 *numStrFloatUtil030) setNumStrFloat(
 		return errGenericCfg.GetErrorFromFunctionCall(
 			"NumStrIntDto",
 			"IsValidOnError()",
-			"Integer element of 'baseStr' is invalid",
+			"Integer element of 'numStrFloat' is invalid",
 			"",
 			err)
 	}
@@ -157,11 +189,11 @@ func (nsfU30 *numStrFloatUtil030) setNumStrFloat(
 			"NumStrIntDto",
 			"IsValidOnError()",
 			"isValid == 'false'",
-			"Integer element of 'baseStr' is invalid classified 'invalid'",
+			"Integer element of 'numStrFloat' is invalid classified 'invalid'",
 			errors.New("nsFloat.intElement is invalid"))
 	}
 
-	err = nsFloat.fracElement.SetPureFracDigits(strComponents[1], decimalSeparatorStr)
+	err = nsFloat.fracElement.SetPureFracDigits(numStrFloat, decimalSeparatorStr)
 
 	if err != nil {
 		return errGenericCfg.GetErrorFromFunctionCall(
@@ -196,11 +228,16 @@ func (nsfU30 *numStrFloatUtil030) setNumStrFloat(
 
 	nsFloat.numType.SetFloatingPoint()
 
-	if nsFloat.intElement.hasLeadingMinusSign || (nsFloat.intElement.hasLeadingParenSign &&
-		nsFloat.fracElement.hasTrailingParenSign) {
+	if nsFloat.intElement.validNumStrSymbols.hasLeadingMinusSign ||
+		(nsFloat.intElement.rawNumStrSymbols.hasLeadingParenSign &&
+			nsFloat.fracElement.rawNumStrSymbols.hasTrailingParenSign) {
+
 		nsFloat.numericSign.SetNegativeSign()
+
 	} else {
+
 		nsFloat.numericSign.SetPositiveSign()
+
 	}
 
 	if nsFloat.intElement.valueIsZero && nsFloat.fracElement.valueIsZero {
@@ -221,16 +258,36 @@ func (nsfU30 *numStrFloatUtil030) setNumStrFloat(
 
 	}
 
-	if nsFloat.intElement.hasLeadingMinusSign {
-		nsFloat.hasLeadingMinusSign = true
+	if nsFloat.intElement.rawNumStrSymbols.hasLeadingMinusSign {
+
+		nsFloat.numStrSymbols.hasLeadingMinusSign = true
+
+		nsFloat.numStrSymbols.hasLeadingPlusSign = false
+		nsFloat.numStrSymbols.hasLeadingParenSign = false
+		nsFloat.numStrSymbols.hasTrailingParenSign = false
+
 	} else {
-		nsFloat.hasLeadingMinusSign = false
+
+		nsFloat.numStrSymbols.hasLeadingMinusSign = false
+
 	}
 
-	if nsFloat.intElement.hasLeadingParenSign && nsFloat.fracElement.hasTrailingParenSign {
-		nsFloat.hasLeadingAndTrailingParenSigns = true
+	if nsFloat.intElement.rawNumStrSymbols.hasLeadingParenSign &&
+		nsFloat.fracElement.rawNumStrSymbols.hasTrailingParenSign {
+
+		nsFloat.numStrSymbols.hasLeadingParenSign = true
+		nsFloat.numStrSymbols.hasTrailingParenSign = true
+		nsFloat.numStrSymbols.hasLeadingTrailingParenSigns = true
+
+		nsFloat.numStrSymbols.hasLeadingPlusSign = false
+		nsFloat.numStrSymbols.hasLeadingMinusSign = false
+
 	} else {
-		nsFloat.hasLeadingAndTrailingParenSigns = false
+
+		nsFloat.numStrSymbols.hasLeadingParenSign = false
+		nsFloat.numStrSymbols.hasTrailingParenSign = false
+		nsFloat.numStrSymbols.hasLeadingTrailingParenSigns = false
+
 	}
 
 	isValid, err = new(numStrFloatUtil040).

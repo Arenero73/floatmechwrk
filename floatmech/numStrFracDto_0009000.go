@@ -45,6 +45,11 @@ func (nsFracUtil90 *numStrFracDtoUtil090) setInvalidNumStrFracDto(numStrFracDto 
 	numStrFracDto.isPopulated = false
 	numStrFracDto.valueIsZero = false
 	numStrFracDto.valueIsPlusOne = false
+
+	numStrFracDto.rawNumStrSymbols = new(NumStrNumSymbolDto)
+
+	numStrFracDto.validNumStrSymbols = new(NumStrNumSymbolDto)
+
 	numStrFracDto.valueIsMinusOne = false
 	numStrFracDto.numType = new(NumericValueType)
 	numStrFracDto.numType.SetInvalidNumericValueType()

@@ -2,6 +2,7 @@ package floatmech
 
 import (
 	"fmt"
+	"strings"
 
 	ePref "github.com/MikeAustin71/errpref/v2"
 )
@@ -25,6 +26,40 @@ type numStrIntDtoUtil050 struct{}
 // The method is nil receiver tolerant: calling it on a nil pointer
 // receiver returns an error instead of panicking.
 //
+// # Note
+//
+// By convention, '-0' will be automatically reset to '0' with number
+// sign set to 'positive'.
+//
+// By convention, '+0' will be automatically reset to '0' with number
+// sign set to 'positive'.
+//
+// By convention, a '0' value will set number sign to 'positive'.
+//
+// By convention, leading zeros will be automatically deleted from an
+// integer number string. Integer numeric values never begin with
+// zero unless they have a zero value. If the integer numeric value
+// is in fact zero, one zero will be preserved as the first an only
+// digit in the integer value zero.
+//   - Example 1: 00003 yields 3
+//   - Example 2: 00000 yields 0
+//   - Example 3: -01000 yields -1000
+//
+// By convention, when multiple leading plus signs and/or leading
+// minus signs appear in a number string before the first non-zero
+// digit, the last leading sign will be accepted and previous leading
+// signs will be ignored.
+//   - Example 1: -+345 yields a value of +345
+//   - Example 2: +-+-345 yields a value of -345
+//   - Example 3: (+345) yields a value of +345
+//
+// By convention, Leading and Trailing parenthesis will only be
+// recorded if both are present. There must be a Leading parenthesis
+// at the beginning of the integer number and a Trailing parenthesis
+// at the end of the integer number. Otherwise, both Leading and
+// Trailing parenthesis will be ignored and internal Leading and
+// Trailing parenthesis flags will be set to false.
+//
 // # Input Parameters
 //
 // nsIntDto *NumStrIntDto
@@ -43,7 +78,7 @@ type numStrIntDtoUtil050 struct{}
 // pointer, if the input string is empty, or if post-parse
 // validation of the host fails.
 func (nsiDtoUtil050 *numStrIntDtoUtil050) setPureIntDigits(
-	nsIntDto *NumStrIntDto, pureIntDigitsStr string, thousandsSeparatorStr string) error {
+	nsIntDto *NumStrIntDto, pureIntDigitsStr string, decimalSeparatorStr string, thousandsSeparatorStr string) error {
 
 	errGenericCfg := new(ePref.ErrorGenericFactory).NewErrorGenericConfig(
 		"numStrIntDto_0005000.go",
@@ -81,6 +116,105 @@ func (nsiDtoUtil050 *numStrIntDtoUtil050) setPureIntDigits(
 			"Error: Input parameter 'thousandsSeparatorStr' is an empty string")
 	}
 
+	lenDecSepStr := len(decimalSeparatorStr)
+
+	var idxTrailParen int
+
+	var err1 error
+
+	tempNumStrIntDto := new(NumStrIntDto).NewNumStrIntDto()
+
+	err1 = new(numStrIntDtoUtil060).setEmptyAndInvalid(tempNumStrIntDto)
+
+	if err1 != nil {
+		return errGenericCfg.GetErrorFromFunctionCall(
+			"numStrIntDtoUtil060",
+			"setEmptyAndInvalid()",
+			"", "",
+			err1)
+	}
+
+	foundValidDigits := false
+
+	var elementLen int
+
+	var lenFloatStrElements int
+
+	var floatStrElements []string
+
+	if lenDecSepStr > 0 {
+
+		if lenDecSepStr > maxDecimalSeparatorRunes {
+			return errGenericCfg.GetErrorInputParameterOutOfRange(
+				"decimalSeparatorStr",
+				"",
+				"",
+				"",
+				fmt.Sprintf("'decimalSeparatorStr' = '%s'\n", decimalSeparatorStr),
+				fmt.Sprintf("Error: Input parameter 'decimalSeparatorStr' has %d characters.\n"+
+					"The maximum allowable length is %d\n"+
+					"'decimalSeparatorStr' is invalid", lenDecSepStr, maxDecimalSeparatorRunes))
+		}
+
+		floatStrElements = strings.Split(pureIntDigitsStr, decimalSeparatorStr)
+
+		lenFloatStrElements = len(floatStrElements)
+
+		if lenFloatStrElements == 1 {
+
+			elementLen = len(floatStrElements[0])
+
+			if elementLen == 0 {
+				return errGenericCfg.GetErrorInputParameterOutOfRange(
+					"pureIntDigitsStr & decimalSeparatorStr",
+					"",
+					"",
+					"",
+					fmt.Sprintf("pureIntDigitsStr= \"%s\"\n"+
+						"decimalSeparatorStr = \"%s\"", pureIntDigitsStr, decimalSeparatorStr),
+					"A split of 'pureIntDigitsStr' on 'decimalSeparatorStr' produced\n"+
+						"a single element of zero string length. 'pureIntDigitsStr' is invalid")
+			}
+
+			pureIntDigitsStr = floatStrElements[0]
+
+		} else if lenFloatStrElements == 2 {
+
+			elementLen = len(floatStrElements[0])
+
+			if elementLen == 0 {
+				return errGenericCfg.GetErrorInputParameterOutOfRange(
+					"pureIntDigitsStr & decimalSeparatorStr",
+					"",
+					"",
+					"",
+					fmt.Sprintf("pureIntDigitsStr= \"%s\"\n"+
+						"decimalSeparatorStr = \"%s\"", pureIntDigitsStr, decimalSeparatorStr),
+					"A split of 'pureIntDigitsStr' on 'decimalSeparatorStr' produced\n"+
+						"a two elements. The integer element[0] has a zero string length.\n"+
+						"'pureIntDigitsStr' is invalid")
+
+			}
+
+			pureIntDigitsStr = floatStrElements[0]
+
+		} else {
+
+			return errGenericCfg.GetErrorInputParameterOutOfRange(
+				"pureIntDigitsStr & decimalSeparatorStr",
+				"",
+				"",
+				"",
+				fmt.Sprintf("pureIntDigitsStr= \"%s\"\n"+
+					"decimalSeparatorStr = \"%s\"", pureIntDigitsStr, decimalSeparatorStr),
+				"A split of 'pureIntDigitsStr' on 'decimalSeparatorStr' showed\n"+
+					"that 'pureIntDigitsStr' has multiple decimal separators.\n"+
+					"This means 'pureIntDigitsStr' is invalid")
+
+		}
+
+	}
+
 	thousandsSeparatorRunes := []rune(thousandsSeparatorStr)
 
 	lenThousandsSeparatorRunes := len(thousandsSeparatorRunes)
@@ -106,21 +240,9 @@ func (nsiDtoUtil050 *numStrIntDtoUtil050) setPureIntDigits(
 			fmt.Sprintf("Error: Input parameter 'thousandsSeparatorStr' exceeded the maximum rune length of %d characters", maxThousandsSeparatorRunes))
 	}
 
-	var err1 error
-
-	tempNumStrIntDto := new(NumStrIntDto).NewNumStrIntDto()
-
-	err1 = new(numStrIntDtoUtil060).setEmptyAndInvalid(tempNumStrIntDto)
-
-	if err1 != nil {
-		return errGenericCfg.GetErrorFromFunctionCall(
-			"numStrIntDtoUtil060",
-			"setEmptyAndInvalid()",
-			"", "",
-			err1)
-	}
-
 	numOfNonZeroDigits := 0
+
+	foundValidDigits = false
 
 	inputRunes := []rune(pureIntDigitsStr)
 
@@ -134,12 +256,38 @@ func (nsiDtoUtil050 *numStrIntDtoUtil050) setPureIntDigits(
 
 			foundZeroDigit = true
 
+			foundValidDigits = true
+
 			if numOfNonZeroDigits > 0 {
 
 				tempNumStrIntDto.intDigitsAbsValueRunes = append(tempNumStrIntDto.intDigitsAbsValueRunes, char)
 
 				tempNumStrIntDto.isPopulated = true
 
+			}
+
+			err1 = tempNumStrIntDto.rawNumStrSymbols.SetOverrideTrailingParenSign(false)
+
+			if err1 != nil {
+
+				return errGenericCfg.GetErrorFromFunctionCall(
+					"NumStrNumSymbolDto",
+					"SetOverrideTrailingParenSign(false)",
+					"tempNumStrIntDto.rawNumStrSymbols.SetOverrideTrailingParenSign()",
+					"Error while screening integer digit number symbols for integer parsing",
+					err1)
+			}
+
+			err1 = tempNumStrIntDto.validNumStrSymbols.SetOverrideTrailingParenSign(false)
+
+			if err1 != nil {
+
+				return errGenericCfg.GetErrorFromFunctionCall(
+					"NumStrNumSymbolDto",
+					"SetOverrideTrailingParenSign(false)",
+					"tempNumStrIntDto.validNumStrSymbols.SetOverrideTrailingParenSign()",
+					"Error while screening integer digit number symbols for integer parsing",
+					err1)
 			}
 
 			continue
@@ -152,9 +300,9 @@ func (nsiDtoUtil050 *numStrIntDtoUtil050) setPureIntDigits(
 
 			numOfNonZeroDigits++
 
-			tempNumStrIntDto.isPopulated = true
+			foundValidDigits = true
 
-			tempNumStrIntDto.hasTrailingParenSign = false
+			tempNumStrIntDto.isPopulated = true
 
 			continue
 
@@ -162,13 +310,32 @@ func (nsiDtoUtil050 *numStrIntDtoUtil050) setPureIntDigits(
 
 		if char == '+' {
 
-			if numOfNonZeroDigits == 0 &&
-				!tempNumStrIntDto.hasLeadingMinusSign &&
-				!tempNumStrIntDto.hasLeadingParenSign &&
-				!tempNumStrIntDto.hasTrailingParenSign &&
-				!tempNumStrIntDto.hasLeadingPlusSign {
+			err1 = tempNumStrIntDto.rawNumStrSymbols.SetConditionalLeadingPlusSign(
+				foundValidDigits)
 
-				tempNumStrIntDto.hasLeadingPlusSign = true
+			if err1 != nil {
+
+				return errGenericCfg.GetErrorFromFunctionCall(
+					"NumStrNumSymbolDto",
+					"SetConditionalLeadingPlusSign(foundValidDigits)",
+					"tempNumStrIntDto.rawNumStrSymbols.SetConditionalLeadingPlusSign()",
+					"",
+					err1)
+
+			}
+
+			err1 = tempNumStrIntDto.validNumStrSymbols.SetConditionalLeadingPlusSign(
+				foundValidDigits)
+
+			if err1 != nil {
+
+				return errGenericCfg.GetErrorFromFunctionCall(
+					"NumStrNumSymbolDto",
+					"SetConditionalLeadingPlusSign(foundValidDigits)",
+					"tempNumStrIntDto.validNumStrSymbols.SetConditionalLeadingPlusSign()",
+					"",
+					err1)
+
 			}
 
 			continue
@@ -176,13 +343,32 @@ func (nsiDtoUtil050 *numStrIntDtoUtil050) setPureIntDigits(
 
 		if char == '-' {
 
-			if numOfNonZeroDigits == 0 &&
-				!tempNumStrIntDto.hasLeadingMinusSign &&
-				!tempNumStrIntDto.hasLeadingParenSign &&
-				!tempNumStrIntDto.hasTrailingParenSign &&
-				!tempNumStrIntDto.hasLeadingPlusSign {
+			err1 = tempNumStrIntDto.rawNumStrSymbols.SetConditionalLeadingMinusSign(
+				foundValidDigits)
 
-				tempNumStrIntDto.hasLeadingMinusSign = true
+			if err1 != nil {
+
+				return errGenericCfg.GetErrorFromFunctionCall(
+					"NumStrNumSymbolDto",
+					"SetConditionalLeadingMinusSign(foundValidDigits)",
+					"tempNumStrIntDto.rawNumStrSymbols.SetConditionalLeadingMinusSign()",
+					"",
+					err1)
+
+			}
+
+			err1 = tempNumStrIntDto.validNumStrSymbols.SetConditionalLeadingMinusSign(
+				foundValidDigits)
+
+			if err1 != nil {
+
+				return errGenericCfg.GetErrorFromFunctionCall(
+					"NumStrNumSymbolDto",
+					"SetConditionalLeadingMinusSign(foundValidDigits)",
+					"tempNumStrIntDto.validNumStrSymbols.SetConditionalLeadingMinusSign()",
+					"",
+					err1)
+
 			}
 
 			continue
@@ -190,13 +376,32 @@ func (nsiDtoUtil050 *numStrIntDtoUtil050) setPureIntDigits(
 
 		if char == '(' {
 
-			if numOfNonZeroDigits == 0 &&
-				!tempNumStrIntDto.hasLeadingMinusSign &&
-				!tempNumStrIntDto.hasLeadingParenSign &&
-				!tempNumStrIntDto.hasTrailingParenSign &&
-				!tempNumStrIntDto.hasLeadingPlusSign {
+			err1 = tempNumStrIntDto.rawNumStrSymbols.SetConditionalLeadingParenSign(
+				foundValidDigits)
 
-				tempNumStrIntDto.hasLeadingParenSign = true
+			if err1 != nil {
+
+				return errGenericCfg.GetErrorFromFunctionCall(
+					"NumStrNumSymbolDto",
+					"SetConditionalLeadingParenSign(foundValidDigits)",
+					"tempNumStrIntDto.rawNumStrSymbols.SetConditionalLeadingParenSign()",
+					"",
+					err1)
+
+			}
+
+			err1 = tempNumStrIntDto.validNumStrSymbols.SetConditionalLeadingParenSign(
+				foundValidDigits)
+
+			if err1 != nil {
+
+				return errGenericCfg.GetErrorFromFunctionCall(
+					"NumStrNumSymbolDto",
+					"SetConditionalLeadingParenSign(foundValidDigits)",
+					"tempNumStrIntDto.validNumStrSymbols.SetConditionalLeadingParenSign()",
+					"",
+					err1)
+
 			}
 
 			continue
@@ -204,15 +409,85 @@ func (nsiDtoUtil050 *numStrIntDtoUtil050) setPureIntDigits(
 
 		if char == ')' {
 
-			if numOfNonZeroDigits == 0 &&
-				!tempNumStrIntDto.hasTrailingParenSign {
+			err1 = tempNumStrIntDto.rawNumStrSymbols.SetConditionalTrailingParenSign(
+				foundValidDigits)
 
-				tempNumStrIntDto.hasTrailingParenSign = true
+			if err1 != nil {
+
+				return errGenericCfg.GetErrorFromFunctionCall(
+					"NumStrNumSymbolDto",
+					"SetConditionalTrailingParenSign(foundValidDigits)",
+					"tempNumStrIntDto.rawNumStrSymbols.SetConditionalTrailingParenSign()",
+					"",
+					err1)
+
 			}
-		}
+
+			err1 = tempNumStrIntDto.validNumStrSymbols.SetConditionalTrailingParenSign(
+				foundValidDigits)
+
+			if err1 != nil {
+
+				return errGenericCfg.GetErrorFromFunctionCall(
+					"NumStrNumSymbolDto",
+					"SetConditionalTrailingParenSign(foundValidDigits)",
+					"tempNumStrIntDto.validNumStrSymbols.SetConditionalTrailingParenSign()",
+					"",
+					err1)
+
+			} // End of err1 test
+		} // End of 'char' test
 	} // End of 'for' loop
 
+	// Screen Frac Runes for Number Symbols
+
+	// If there is a second Float String
+	// Element containing fractional digits,
+	// search for a trailing parenthesis.
+	if lenFloatStrElements == 2 {
+
+		fracRunes := []rune(floatStrElements[1])
+
+		for _, char := range fracRunes {
+
+			if char == ')' {
+
+				err1 = tempNumStrIntDto.validNumStrSymbols.SetConditionalTrailingParenSign(
+					foundValidDigits)
+
+				if err1 != nil {
+
+					return errGenericCfg.GetErrorFromFunctionCall(
+						"NumStrNumSymbolDto",
+						"SetConditionalTrailingParenSign(foundValidDigits)",
+						"tempNumStrIntDto.validNumStrSymbols.SetConditionalTrailingParenSign()",
+						"Error while screening fractional digit number symbols for integer parsing",
+						err1)
+
+				}
+			}
+		} // End of fracRunes := []rune(floatStrElements[1]) loop
+	} // End of if lenFloatStrElements == 2
+
 	tempNumStrIntDto.numIntegerDigits = uint(len(tempNumStrIntDto.intDigitsAbsValueRunes))
+
+	if (idxTrailParen + 1) > int(tempNumStrIntDto.numIntegerDigits) {
+		tempNumStrIntDto.validNumStrSymbols.hasTrailingParenSign = true
+		tempNumStrIntDto.rawNumStrSymbols.hasTrailingParenSign = true
+	}
+
+	err1 = tempNumStrIntDto.validNumStrSymbols.ReconcileLeadingTrailingParentheses()
+
+	if err1 != nil {
+
+		return errGenericCfg.GetErrorFromFunctionCall(
+			"NumStrNumSymbolDto",
+			"ReconcileLeadingTrailingParentheses()",
+			"tempNumStrIntDto.validNumStrSymbols.ReconcileLeadingTrailingParentheses()",
+			"",
+			err1)
+
+	}
 
 	if tempNumStrIntDto.numIntegerDigits == 0 && foundZeroDigit {
 
@@ -220,6 +495,22 @@ func (nsiDtoUtil050 *numStrIntDtoUtil050) setPureIntDigits(
 			append(tempNumStrIntDto.intDigitsAbsValueRunes, '0')
 
 		tempNumStrIntDto.numIntegerDigits = uint(len(tempNumStrIntDto.intDigitsAbsValueRunes))
+
+		tempNumStrIntDto.valueIsZero = true
+
+		// Reset all internal flags to 'false'
+		err1 = tempNumStrIntDto.validNumStrSymbols.ClearReset()
+
+		if err1 != nil {
+
+			return errGenericCfg.GetErrorFromFunctionCall(
+				"NumStrNumSymbolDto",
+				"ClearReset()",
+				"tempNumStrIntDto.validNumStrSymbols.ClearReset()",
+				"",
+				err1)
+
+		}
 	}
 
 	if len(tempNumStrIntDto.intDigitsAbsValueRunes) == 0 {
@@ -237,25 +528,39 @@ func (nsiDtoUtil050 *numStrIntDtoUtil050) setPureIntDigits(
 
 	tempNumStrIntDto.numType.SetInteger()
 
-	if tempNumStrIntDto.hasLeadingParenSign && tempNumStrIntDto.hasTrailingParenSign {
-		tempNumStrIntDto.hasLeadingTrailingParenSigns = true
-	}
-
-	if tempNumStrIntDto.hasLeadingPlusSign {
+	if tempNumStrIntDto.validNumStrSymbols.hasLeadingPlusSign {
 
 		tempNumStrIntDto.numericSign.SetPositiveSign()
 
-	} else if tempNumStrIntDto.hasLeadingTrailingParenSigns {
+	} else if tempNumStrIntDto.validNumStrSymbols.hasLeadingTrailingParenSigns {
 
 		tempNumStrIntDto.numericSign.SetNegativeSign()
 
-	} else if tempNumStrIntDto.hasLeadingMinusSign {
+	} else if tempNumStrIntDto.validNumStrSymbols.hasLeadingMinusSign {
 
 		tempNumStrIntDto.numericSign.SetNegativeSign()
 
 	} else {
 
 		tempNumStrIntDto.numericSign.SetPositiveSign()
+	}
+
+	if tempNumStrIntDto.numIntegerDigits == 1 {
+
+		if tempNumStrIntDto.intDigitsAbsValueRunes[0] == '1' {
+
+			if tempNumStrIntDto.numericSign.IsPositive() {
+
+				tempNumStrIntDto.valueIsPlusOne = true
+				tempNumStrIntDto.valueIsMinusOne = false
+
+			} else if tempNumStrIntDto.numericSign.IsNegative() {
+
+				tempNumStrIntDto.valueIsMinusOne = true
+				tempNumStrIntDto.valueIsPlusOne = false
+			}
+
+		}
 	}
 
 	tempNumStrIntDto.thousandsSeparatorRunes = make([]rune, lenThousandsSeparatorRunes)
@@ -282,6 +587,7 @@ func (nsiDtoUtil050 *numStrIntDtoUtil050) setPureIntDigits(
 			err1)
 	}
 
+	// Validates destination nsIntDto
 	err1 = new(numStrIntDtoUtil030).cloneInto(tempNumStrIntDto, nsIntDto)
 
 	if err1 != nil {

@@ -92,6 +92,7 @@ func (decIntU20 *decimalIntDtoUtil020) setDecimalIntFromNumString(
 
 	} else {
 		// This is a floating point value.
+
 	}
 
 	return nil
